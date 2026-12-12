@@ -260,6 +260,8 @@ public:
     Q_INVOKABLE void dispatchTrackpadPinch(int fingers, double scale);
     Q_INVOKABLE void noteUserActivity();
 
+    void logInputEvent(const QString& kind, const QPointF& pos);
+
     bool eventFilter(QObject* watched, QEvent* event) override;
 
     static int read_auto_lock_minutes();

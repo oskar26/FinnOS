@@ -2366,6 +2366,26 @@ bool CompositorServer::handleScreenZoomKey(QEvent* event) {
     return true;
 }
 
+// Persistent input evidence: console.log from clients never reaches the
+// journal (their stdout is a socket, not journald), so the compositor writes
+// the raw pointer path to /run/finn/state/input.log for manual test
+// verification. Mouse moves are throttled to one line per 300 ms.
+void CompositorServer::logInputEvent(const QString& kind, const QPointF& pos) {
+    static qint64 last_move_ms = 0;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const bool is_move = kind == QStringLiteral("move");
+    if (is_move && now - last_move_ms < 300) return;
+    if (is_move) last_move_ms = now;
+    QFile f(QStringLiteral("/run/finn/state/input.log"));
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
+    f.write(QStringLiteral("%1\t%2\t%3\t%4\n")
+                .arg(now)
+                .arg(kind)
+                .arg(QString::number(pos.x(), 'f', 1))
+                .arg(QString::number(pos.y(), 'f', 1))
+                .toUtf8());
+}
+
 bool CompositorServer::eventFilter(QObject* watched, QEvent* event) {
     if (watched == output_window_ && event) {
         if (handleScreenZoomKey(event)) return true;
@@ -2458,6 +2478,7 @@ bool CompositorServer::eventFilter(QObject* watched, QEvent* event) {
             const QPointF pos = desktopPoint(we->position());
             const int ix = static_cast<int>(std::lround(pos.x()));
             const int iy = static_cast<int>(std::lround(pos.y()));
+            logInputEvent(QStringLiteral("wheel"), pos);
             const std::uint64_t hit_wid = hitTestWindowAt(ix, iy);
             if (hit_wid != 0 && wayland_compositor_) {
                 if (auto* seat = wayland_compositor_->defaultSeat()) {
@@ -2465,15 +2486,17 @@ bool CompositorServer::eventFilter(QObject* watched, QEvent* event) {
                         if (auto* xdg = top->xdgSurface()) {
                             if (auto* surf = xdg->surface()) {
                                 if (auto* view = surf->primaryView()) {
-                                    if (!seat->mouseFocus() || !seat->mouseFocus()->surface() ||
-                                        seat->mouseFocus()->surface()->client() != surf->client()) {
-                                        const auto* w = workspace_.find_window(hit_wid);
-                                        const int top_bar = w ? w->content_inset(ui_scale_) : 0;
-                                        const QPointF local =
-                                            w ? surface_point(xdg, w->target_geometry, top_bar, pos)
-                                              : QPointF(0, 0);
-                                        seat->sendMouseMoveEvent(view, local, pos);
-                                    }
+                                    // Always re-establish the pointer position before
+                                    // wheel delivery: a client that is already the
+                                    // seat's mouse focus still needs fresh local coords,
+                                    // or hover/scroll positions go stale after the
+                                    // first enter.
+                                    const auto* w = workspace_.find_window(hit_wid);
+                                    const int top_bar = w ? w->content_inset(ui_scale_) : 0;
+                                    const QPointF local =
+                                        w ? surface_point(xdg, w->target_geometry, top_bar, pos)
+                                          : QPointF(0, 0);
+                                    seat->sendMouseMoveEvent(view, local, pos);
                                 }
                                 int dy = we->angleDelta().y();
                                 int dx = we->angleDelta().x();
@@ -2509,6 +2532,10 @@ bool CompositorServer::eventFilter(QObject* watched, QEvent* event) {
                 if (screen_zoom_level_ != 0) emit screenZoomChanged();
             }
             const QPointF pos = desktopPoint(pointer);
+            logInputEvent(me->type() == QEvent::MouseButtonPress ? QStringLiteral("press")
+                          : me->type() == QEvent::MouseButtonRelease ? QStringLiteral("release")
+                          : QStringLiteral("move"),
+                          pos);
             if (!cursor_visible_) {
                 cursor_visible_ = true;
                 emit cursorChanged();
