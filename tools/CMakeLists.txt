@@ -31,6 +31,12 @@ target_include_directories(finn-accounts PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../
 add_executable(finn-cursors
     finn_cursors.cpp
 )
+
+# finn-fetch is deliberately Qt-free: it must run everywhere, fast, with no
+# framework dependency, so the same binary serves the terminal and SSH.
+add_executable(finn-fetch
+    finn-fetch.cpp
+)
 target_link_libraries(finn-cursors PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -55,7 +61,9 @@ else()
     message(STATUS "pam not found: finn-login-auth is not built on this host")
 endif()
 
-install(TARGETS finn-open finn-cursors finn-display RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(TARGETS finn-open finn-cursors finn-display finn-fetch RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(PROGRAMS finn-theme DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES terminal-theme-template.conf DESTINATION "${CMAKE_INSTALL_DATADIR}/finn")
 install(TARGETS finn-accounts RUNTIME DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}")
-install(PROGRAMS finn-guest-tools finn-sdk finn-apple-wifi DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(PROGRAMS finn-guest-tools finn-sdk finn-apple-wifi finn-wifi-join finn-vpn finn-proxy DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(PROGRAMS finn-oobe-apply DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}")

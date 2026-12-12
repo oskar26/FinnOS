@@ -217,6 +217,9 @@ class TranslationTest(unittest.TestCase):
         catalog = json.loads(read(TRANSLATIONS))
         pattern = re.compile(r'qsTranslate\("FinnOS",\s*"((?:[^"\\]|\\.)*)"')
         for path in (APP, ACCOUNTS, ROOT / "apps/settings/ui/AppleWifiPage.qml",
+                     ROOT / "apps/settings/ui/WifiJoinPage.qml",
+                     ROOT / "apps/settings/ui/VpnPage.qml",
+                     ROOT / "apps/settings/ui/ProxyPage.qml",
                      ROOT / "apps/settings/ui/UpdatePage.qml",
                      NETWORK_DETAILS, FIELD, SECTION, ROW):
             for key in pattern.findall(read(path)):

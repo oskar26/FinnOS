@@ -1,9 +1,130 @@
-# Changelog
+## 2026-12-12 — Runde 6: Bild-Logo, Regen-Politur, Tab-Menü und -Ziehen
+
+### Das Logo ist jetzt ein echtes Bild (Kitty-Grafikprotokoll)
+- `finn-fetch` rendert die vier Formen als RGBA-Bitmap in Pixelauflösung
+  (dieselben SDF-Formeln und dieselbe Farblogik wie die Glyphen, aber pro
+  Pixel mit 2×2-Supersampling) und schickt sie per Kitty-Grafikprotokoll
+  in das Terminal: Probe (`a=q` → `ESC_Gi=<id>;OK`), Zellgröße (`CSI 16 t`),
+  Übertragung chunked (`a=t,f=32`, 4096er-Blöcke, `m`-Flag), Platzierung
+  (`a=p,C=1,c=<Spalten>,r=<Zeilen>`) am Logo-Ursprung.
+- Der VT-Layer (`terminal_vt.hpp`) parst jetzt APC (`ESC _ ... ESC\`),
+  hält Bilder und Platzierungen an absoluten Scrollback-Zeilen — Bilder
+  scrollen mit dem Text, verschwinden bei `clear` (ED2/ED3) und rücken
+  beim Scrollback-Trimmen mit.
+- Autodetektion: antwortet das Terminal nicht, fällt das Logo auf die
+  klassische Halbblock-Darstellung zurück — nie Base64-Müll im Schirm.
+  `logo=image|ascii` in `~/.config/finn/fetch.conf` erzwingt einen Modus.
+- Verifiziert: glatte, anti-aliased Formen („smooth, anti-aliased
+  vector-style graphics, no stair-stepping"), Scroll- und Clear-Verhalten,
+  ASCII-Fallback in fremden Terminals. Unter 50 Spalten (schmaler Split)
+  lässt der Fetch das Logo wie bisher ganz weg.
+
+### Regen
+- Seitenregen bewegt sich jetzt wirklich (der Tick-Timer lief nie an) und
+  ist ausschließlich ein Kennzeichen des Hacker-Themes — der Schalter in
+  den Einstellungen ist entfallen.
+
+### Einstellungen & Darstellung
+- Kein Wallpaper-Glas mehr: Einstellungen und Suchleiste frosten in der
+  Farbe des Terminalhintergrunds (`schemeBackground`), nicht des Wallpapers.
+- Das Darstellungs-Panel zeigt die aktive Palette (8 Kästchen) und den
+  Scheme-Namen schon vor dem Dropdown.
+
+### Tabs
+- Rechtsklick auf einen Tab: Umbenennen, In zwei Bereiche teilen, Tab
+  schließen, Andere Tabs schließen.
+- Tabs lassen sich ziehen und umsortieren (geschlossene Hand als Cursor,
+  Nachbarn gleiten sanft per 160-ms-OutCubic, aktiver Tab wandert mit).
+
+### Suche
+- Nur noch ein Suchicon (das Feld bringt sein eigenes mit) und saubere
+  Ankerkette rechts (Eingabe → Aa → Trefferzähler → Pfeile) — nichts
+  überlappt mehr.
+
+### Sonstiges
+- `Ctrl+L` (Split an/aus) ist als echter Shortcut zurück — sie war beim
+  Overlay-Umbau verloren gegangen und die `^L` landete in der Shell.
+- Split öffnen rendert die Banner erst nach dem PTY-Resize neu
+  (`splitOpenTimer`, 320 ms), damit Layout und Bild in die Pane passen.
+
+## 2026-12-11 — Runde 5: Star-Rebuild, Fringe-Regen, Notch-Panel
+
+### Logo-Stern komplett neu (Tri-Sparkle)
+- Neuer Stern: vier Isoceles-Dreiecke von der Mitte zu den Spitzen
+  (`sdTriIso`, exakte iq-Formulierung) statt der Lp-Ebene — fette Mitte,
+  linear schmalere Arme, feine Spitzen, keine Aussparung im Zentrum.
+- **Braille-Sonderbehandlung für Sternzellen entfernt**: sie erzeugte nur
+  Streu (lose Punkte zwischen den Armen). Reiner Halbblock rendert das ✦
+  sauber: dichter Kern, Auszackung in sauberen Stufen.
+- **Idle-Rotation abgeschaltet**: wenige Grad Drehung zerzausen die
+  ein-Zellen-breiten Arme auf dem Zellraster. Idle lebt vom Arm-Puls.
+- **Rim-Shading für den Stern flach**: der kantenbezogene Rim-Schimmer
+  riss die Silhouette an den Spitzen auf (wirkt wie lose Fragmente);
+  der Stern bekommt eine geschlossene Farbe mit weichem Top-Light.
+- Verifiziert auf VM2 (Screenshot + Vision): „Star is one contiguous
+  solid sparkle with correct tapering" — alle vier Formen clean.
+
+### Split-Feinschliff
+- Ziehbarer Trenner (7 px, Hover + SizeHorCursor, `splitRatio` 0.3–0.75);
+  nach dem Loslassen rendert `dragSettleTimer` beide Banner in der neuen
+  Breite neu (`refreshBanner`).
+- Panes randlos (edge-to-edge) → die 12-px-Ecken des Canvas passen zum
+  Fensterradius, Grau-Einkerbung unten weg.
+- Beim Verlassen des Splits rendert der verbleibende Bereich das Banner
+  in voller Breite neu.
+
+### UI
+- Suche: Glass-Overlay mit Akzentleiste, Lupe, Aa-Chip, Trefferzähler
+  (Kontrast korrigiert), Pfeilen und Close; Suche startet beim ersten
+  Treffer, Case-Toggle, Highlighting gelb/lila.
+- Einstellungen: Glass-Panel mit Blur, Icons pro Zeile, FinnToggles,
+  segmentiertem Fetch-Regen-Regler, Scrollback-Stepper, Broadcast-Toggle
+  (Strg+Shift+B), Shortcut-Hinweisen.
+- Darstellungs-Panel (aus verlorenem Commit geborgen) mit Theme-Dropdown
+  und 8-Farb-Palette.
+- Seitlicher Regen (Coderegen an den Rändern, dezent, Theme-Farbe,
+  Auto an im Hacker-Theme) + adaptiver bash-Prompt für schmale Splits.
+
+### Protokoll
+- **OSC 52**: `52;<sel>;<base64>` im VT-Layer (`take_clipboard_write`),
+  Terminal schreibt in die System-Zwischenablage — Copy über SSH. End-to-end
+  auf VM2 verifiziert.
+- **Broadcast-Input**: Eingabe geht in beide Split-Panes (Strg+Shift+B,
+  Settings-Toggle, Re-Wiring bei Split auf/zu).
+- **Smooth Scrolling**: Scroll-Position animiert (~90 ms Ease-out, 16-ms-Timer).
+
+## 2026-12-11 — Runde 4: Responsiveness, Settings-Fenster, Such-Polish
+
+### Fetch responsive im Split (durchgehend)
+- **Grundflächen-Bug**: `drawLogoInto` zeichnete immer mit `cfg.logoCols` (28), während das Layout mit der responsiven Breite rechnete → Logo/Box-Overlap im schmalen Split. Responsive Breite wird jetzt an die Zeichnung durchgereicht.
+- **Dynamische Box**: `kInnerW` 44 fix → dynamisch (24–48, abhängig von Pane-Breite). CPU/GPU/RAM/Disk-Balken wandern mit und entfallen unter 36 Spalten; Werte kompakt („12th Gen "-Präfix weg, Uptime „5h26m", „·"-Fallback pro Zeile).
+- Kopfzeile passt userHost an den Pane an (Kappe 22), Swatch-Zeile zeichnet nur so viele Farbstriche, wie passen (Label opfert Platz, nie Überlauf).
+- `toggleSplit()` räumt beide Panes (Strg+L) und rendert das Banner per `fetch --once` sofort in der neuen Breite neu.
+
+### Terminal-Einstellungen (dediziertes Fenster, ⋯ → Einstellungen)
+- Schriftgröße (Stepper), Cursor blinken, Copy bei Auswahl, Warnung bei mehrzeiligem Einfügen, Scrollback (1000/5000/10000/50000, live wirksam), Auto-Banner an/aus, Fetch-Regen (aus/dezent/stark).
+- Auto-Banner steht in `~/.config/finn/fetch.conf` (`banner=`); bashrc respektiert `banner=0|false`.
+- Scrollback-Limit jetzt zur Laufzeit änderbar (`VtScreen::scrollback_limit`, truncation in einem Schritt).
+
+### Suche
+- Startet jetzt beim ERSTEN Treffer (Zähler 1/N statt N/N), Case-Insensitivity war schon da, Highlighting (alle Treffer gelb, aktuell lila) verifiziert.
+
+### Sonstiges
+- VM2: `de_DE.UTF-8` wirklich generiert (fehlte in /etc/locale.gen) → setlocale-Warnung weg; Repo-locale.gen bekommt de_DE.
+- Auto-Lock auf VM2 auf 0 (hat den Test gesperrt).
+- Locale-Warnung, Hostname-Kappe, GPU-Zeile ohne Balken (VirtIO: keine Quelle) bereinigt.
+
 
 The shape of this file is the shape of the project: the system is small,
 and the changes to it are worth reading.
 
 ## Unreleased
+
+- **Network: VPN, proxy, hostname, cloned MAC, captive portal and EAP-TLS (`apps/settings/`, `tools/finn-vpn`, `tools/finn-proxy`, `tools/finn-wifi-join`, `src/ui/i18n/{tr,de}.json`)**: The Network page gained a sign-in card when NetworkManager reports a captive portal, plus **VPN** and **Proxy** pages. VPN lists and controls the NetworkManager `vpn`/`wireguard` profiles through `tools/finn-vpn` and imports a WireGuard `.conf` into `/etc/NetworkManager/system-connections`; proxy writes `~/.config/environment.d` through `tools/finn-proxy` and says that new sessions pick it up. Network Details gained a hostname field (`hostnamectl`), a cloned MAC field (`preserve`, `random`, `stable` or an address, applied on the next activation) and a managed switch for every Wi-Fi interface. **Other network** offers PEAP, EAP-TLS and a **WPA3 only** switch that makes protected management frames mandatory; the helper adds `802-1x.eap tls` with client certificate and key, sets `802-11-wireless-security.pmf 2` on request and still keeps passwords out of `argv`. Screenshots `13`–`15` in `docs/network-settings/`. Verified in the VM with a fake `nmcli`, a `portal` connectivity answer and the real helpers; real VPN servers, portals, certificates and hostname changes remain untested.
+
+- **Wi-Fi: hidden and enterprise networks, saved profiles in the background (`apps/settings/`, `tools/finn-wifi-join`)**: The Wi-Fi page lists saved profiles without blocking the UI and marks the profile NetworkManager reports as active, so a profile name that differs from its SSID still reads **Connected**. **Other network** joins a hidden SSID, a WPA2/WPA3 personal network or a WPA-Enterprise network (PEAP/MSCHAPv2) with a user name and an optional CA certificate; the password reaches the root-owned helper on stdin, never `argv`. The Network page is down to the live status and one Details entry, and the interface list moved into Network Details.
+
+- **Apple Wi-Fi: live install progress and a way back (`apps/settings/`, `tools/finn-apple-wifi`)**: The Apple Wi-Fi page shows a running clock and the last lines of the helper output while the driver installs, so a slow download does not look frozen. Failures report the end of the output instead of its first line. The page warns before the install when the network is down or `/var` has less than 1 GB free. **Check again** re-reads the hardware, **Copy report** puts model, chip, driver, kernel and checks on the clipboard, and **Remove driver** removes `broadcom-wl-dkms` again. The helper gained `remove-wl` and `install-wl --dry-run`, and asks pacman for headers for every installed kernel, so a later boot into another kernel still has the module. The page also names the newer BCM43602 and BCM4364, which use `brcmfmac` and need no `wl`. The Wi-Fi page lists saved networks with an autoconnect switch and **Forget**, and the sudo probe now detects passwordless sudo correctly, so the administrator field only appears when it is needed. Verified in the VM with a fake nmcli, a fake BCM4360 tree and a stub helper; real BCM4360 hardware and a real Wi-Fi connection remain untested.
 
 - The greeter shows each account once. Idle locking waits for sign-in, and the dock disappears immediately when the screen locks.
 

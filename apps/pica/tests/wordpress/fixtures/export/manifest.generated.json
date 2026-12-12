@@ -1,0 +1,628 @@
+{
+    "generated_at": "2026-12-08T21:15:37+00:00",
+    "site_url": "http://127.0.0.1:8088/",
+    "wordpress_version": "7.1.5",
+    "php_version": "8.3.37",
+    "environment_type": "local",
+    "application_passwords_available": true,
+    "plugins": [
+        {
+            "file": "akismet/akismet.php",
+            "name": "Akismet Anti-spam: Spam Protection",
+            "version": "5.7.2",
+            "active": false
+        },
+        {
+            "file": "hello.php",
+            "name": "Hello Dolly",
+            "version": "1.7.2",
+            "active": false
+        },
+        {
+            "file": "publishpress-authors/publishpress-authors.php",
+            "name": "PublishPress Authors",
+            "version": "4.20.1",
+            "active": true
+        },
+        {
+            "file": "publishpress-checklists/publishpress-checklists.php",
+            "name": "PublishPress Checklists Free",
+            "version": "2.31.0",
+            "active": true
+        },
+        {
+            "file": "organize-series/orgSeries.php",
+            "name": "PublishPress Series Free",
+            "version": "3.2.0",
+            "active": true
+        },
+        {
+            "file": "publishpress-statuses/publishpress-statuses.php",
+            "name": "PublishPress Statuses Free",
+            "version": "1.3.8",
+            "active": true
+        }
+    ],
+    "users": [
+        {
+            "id": 1,
+            "login": "pica_admin",
+            "email": "pica-admin@example.test",
+            "display_name": "Pica Admin",
+            "roles": [
+                "administrator"
+            ],
+            "application_password_name": "pica-testbed"
+        },
+        {
+            "id": 2,
+            "login": "pica_contributor",
+            "email": "pica-contributor@example.test",
+            "display_name": "Pica Contributor",
+            "roles": [
+                "contributor"
+            ],
+            "application_password_name": "pica-testbed"
+        },
+        {
+            "id": 3,
+            "login": "pica_author",
+            "email": "pica-author@example.test",
+            "display_name": "Pica Author",
+            "roles": [
+                "author"
+            ],
+            "application_password_name": "pica-testbed"
+        },
+        {
+            "id": 4,
+            "login": "pica_editor",
+            "email": "pica-editor@example.test",
+            "display_name": "Pica Editor",
+            "roles": [
+                "editor"
+            ],
+            "application_password_name": "pica-testbed"
+        },
+        {
+            "id": 5,
+            "login": "pica_junior",
+            "email": "pica-junior@example.test",
+            "display_name": "Pica Junior Reporter",
+            "roles": [
+                "pica_junior_reporter"
+            ],
+            "application_password_name": "pica-testbed"
+        }
+    ],
+    "roles": [
+        {
+            "name": "administrator",
+            "exists": true,
+            "capabilities": [
+                "switch_themes",
+                "edit_themes",
+                "activate_plugins",
+                "edit_plugins",
+                "edit_users",
+                "edit_files",
+                "manage_options",
+                "moderate_comments",
+                "manage_categories",
+                "manage_links",
+                "upload_files",
+                "import",
+                "unfiltered_html",
+                "edit_posts",
+                "edit_others_posts",
+                "edit_published_posts",
+                "publish_posts",
+                "edit_pages",
+                "read",
+                "level_10",
+                "level_9",
+                "level_8",
+                "level_7",
+                "level_6",
+                "level_5",
+                "level_4",
+                "level_3",
+                "level_2",
+                "level_1",
+                "level_0",
+                "edit_others_pages",
+                "edit_published_pages",
+                "publish_pages",
+                "delete_pages",
+                "delete_others_pages",
+                "delete_published_pages",
+                "delete_posts",
+                "delete_others_posts",
+                "delete_published_posts",
+                "delete_private_posts",
+                "edit_private_posts",
+                "read_private_posts",
+                "delete_private_pages",
+                "edit_private_pages",
+                "read_private_pages",
+                "delete_users",
+                "create_users",
+                "unfiltered_upload",
+                "edit_dashboard",
+                "update_plugins",
+                "delete_plugins",
+                "install_plugins",
+                "update_themes",
+                "install_themes",
+                "update_core",
+                "list_users",
+                "remove_users",
+                "promote_users",
+                "edit_theme_options",
+                "delete_themes",
+                "export",
+                "ppma_manage_authors",
+                "ppma_edit_post_authors",
+                "ppma_manage_layouts",
+                "ppma_manage_custom_fields",
+                "ppma_edit_own_profile",
+                "ppma_manage_author_categories",
+                "status_change_pitch",
+                "pp_bypass_status_sequence",
+                "status_change_draft_revision",
+                "status_change_pending_revision",
+                "status_change_future-revision",
+                "pp_unpublish_posts",
+                "manage_publishpress_series",
+                "manage_checklists"
+            ]
+        },
+        {
+            "name": "editor",
+            "exists": true,
+            "capabilities": [
+                "moderate_comments",
+                "manage_categories",
+                "manage_links",
+                "upload_files",
+                "unfiltered_html",
+                "edit_posts",
+                "edit_others_posts",
+                "edit_published_posts",
+                "publish_posts",
+                "edit_pages",
+                "read",
+                "level_7",
+                "level_6",
+                "level_5",
+                "level_4",
+                "level_3",
+                "level_2",
+                "level_1",
+                "level_0",
+                "edit_others_pages",
+                "edit_published_pages",
+                "publish_pages",
+                "delete_pages",
+                "delete_others_pages",
+                "delete_published_pages",
+                "delete_posts",
+                "delete_others_posts",
+                "delete_published_posts",
+                "delete_private_posts",
+                "edit_private_posts",
+                "read_private_posts",
+                "delete_private_pages",
+                "edit_private_pages",
+                "read_private_pages",
+                "ppma_edit_post_authors",
+                "ppma_edit_own_profile",
+                "status_change_pitch",
+                "pp_bypass_status_sequence",
+                "status_change_draft_revision",
+                "status_change_pending_revision",
+                "status_change_future-revision",
+                "manage_publishpress_series"
+            ]
+        },
+        {
+            "name": "author",
+            "exists": true,
+            "capabilities": [
+                "upload_files",
+                "edit_posts",
+                "edit_published_posts",
+                "publish_posts",
+                "read",
+                "level_2",
+                "level_1",
+                "level_0",
+                "delete_posts",
+                "delete_published_posts",
+                "ppma_edit_post_authors",
+                "ppma_edit_own_profile",
+                "status_change_pitch",
+                "pp_bypass_status_sequence",
+                "status_change_draft_revision",
+                "status_change_pending_revision",
+                "status_change_future-revision"
+            ]
+        },
+        {
+            "name": "contributor",
+            "exists": true,
+            "capabilities": [
+                "edit_posts",
+                "read",
+                "level_1",
+                "level_0",
+                "delete_posts",
+                "ppma_edit_post_authors",
+                "ppma_edit_own_profile",
+                "status_change_pitch",
+                "status_change_draft_revision",
+                "status_change_pending_revision"
+            ]
+        },
+        {
+            "name": "pica_junior_reporter",
+            "exists": true,
+            "capabilities": [
+                "edit_posts",
+                "read",
+                "level_1",
+                "level_0",
+                "delete_posts",
+                "ppma_edit_post_authors",
+                "ppma_edit_own_profile",
+                "status_change_pitch",
+                "status_change_draft_revision",
+                "status_change_pending_revision"
+            ]
+        }
+    ],
+    "terms": {
+        "categories": {
+            "politik": 3,
+            "kultur": 4,
+            "wirtschaft": 5,
+            "pica-junior": 6
+        },
+        "tags": {
+            "gutenberg": 7,
+            "blocks": 8,
+            "testbed": 9
+        }
+    },
+    "media": {
+        "image1": {
+            "id": 6001,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-test-image-1.png",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-test-image-1.png"
+        },
+        "image2": {
+            "id": 6002,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-test-image-2.png",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-test-image-2.png"
+        },
+        "image3": {
+            "id": 6003,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-test-image-3.png",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-test-image-3.png"
+        },
+        "video": {
+            "id": 6004,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-test-video.mp4",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-test-video.mp4"
+        },
+        "audio": {
+            "id": 6005,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-test-audio.wav",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-test-audio.wav"
+        },
+        "file": {
+            "id": 6006,
+            "url": "http://127.0.0.1:8088/wp-content/uploads/2026/12/pica-testbed.pdf",
+            "file": "/var/www/html/wp-content/uploads/2026/12/pica-testbed.pdf"
+        }
+    },
+    "posts": {
+        "all-v1-blocks": {
+            "id": 5001,
+            "title": "All Pica V1 blocks (draft)",
+            "slug": "pica-all-v1-blocks",
+            "status": "draft",
+            "author_id": 3,
+            "author_login": "pica_author",
+            "categories": [
+                "kultur",
+                "politik"
+            ],
+            "tags": [
+                "blocks",
+                "gutenberg"
+            ],
+            "featured_media": 6001,
+            "series": [],
+            "block_names": [
+                "core/paragraph",
+                "core/heading",
+                "core/list",
+                "core/list-item",
+                "core/quote",
+                "core/pullquote",
+                "core/table",
+                "core/details",
+                "core/verse",
+                "core/preformatted",
+                "core/code",
+                "core/image",
+                "core/gallery",
+                "core/video",
+                "core/audio",
+                "core/file",
+                "core/media-text",
+                "core/embed",
+                "core/separator",
+                "core/spacer",
+                "core/button",
+                "core/more",
+                "core/footnotes"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": "6001"
+            }
+        },
+        "locked-blocks": {
+            "id": 5002,
+            "title": "Unsupported locked blocks (draft)",
+            "slug": "pica-locked-blocks",
+            "status": "draft",
+            "author_id": 4,
+            "author_login": "pica_editor",
+            "categories": [
+                "wirtschaft"
+            ],
+            "tags": [
+                "gutenberg"
+            ],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [
+                "core/paragraph",
+                "core/columns",
+                "core/column",
+                "core/group",
+                "core/heading",
+                "core/cover",
+                "core/html",
+                "core/shortcode",
+                "publishpress-blocks/poll"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        },
+        "elementor": {
+            "id": 5003,
+            "title": "Elementor article (read-only)",
+            "slug": "pica-elementor",
+            "status": "draft",
+            "author_id": 4,
+            "author_login": "pica_editor",
+            "categories": [
+                "kultur"
+            ],
+            "tags": [],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "builder",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        },
+        "classic": {
+            "id": 5004,
+            "title": "Classic editor article (read-only)",
+            "slug": "pica-classic",
+            "status": "draft",
+            "author_id": 4,
+            "author_login": "pica_editor",
+            "categories": [
+                "kultur"
+            ],
+            "tags": [],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "classic-editor",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        },
+        "published": {
+            "id": 5005,
+            "title": "Published article (read-only)",
+            "slug": "pica-published",
+            "status": "publish",
+            "author_id": 4,
+            "author_login": "pica_editor",
+            "categories": [
+                "politik"
+            ],
+            "tags": [
+                "testbed"
+            ],
+            "featured_media": 6001,
+            "series": [],
+            "block_names": [
+                "core/heading",
+                "core/paragraph",
+                "core/image",
+                "core/separator"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": "6001"
+            }
+        },
+        "pending": {
+            "id": 5006,
+            "title": "Pending review article",
+            "slug": "",
+            "status": "pending",
+            "author_id": 2,
+            "author_login": "pica_contributor",
+            "categories": [
+                "politik"
+            ],
+            "tags": [
+                "testbed"
+            ],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [
+                "core/heading",
+                "core/paragraph",
+                "core/list",
+                "core/list-item"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        },
+        "block-notes": {
+            "id": 5007,
+            "title": "Draft with WordPress block notes",
+            "slug": "pica-block-notes",
+            "status": "draft",
+            "author_id": 3,
+            "author_login": "pica_author",
+            "categories": [
+                "kultur"
+            ],
+            "tags": [],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [
+                "core/paragraph"
+            ],
+            "note_ids": [
+                8
+            ],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        },
+        "publishpress": {
+            "id": 5008,
+            "title": "PublishPress authors, series and status",
+            "slug": "pica-publishpress",
+            "status": "pitch",
+            "author_id": 3,
+            "author_login": "pica_author",
+            "categories": [
+                "wirtschaft"
+            ],
+            "tags": [
+                "testbed"
+            ],
+            "featured_media": 6001,
+            "series": [
+                "Pica Test Series"
+            ],
+            "block_names": [
+                "core/heading",
+                "core/paragraph",
+                "core/image"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "2",
+                "_thumbnail_id": "6001"
+            }
+        },
+        "junior-category": {
+            "id": 5009,
+            "title": "Junior reporter draft",
+            "slug": "pica-junior-reporter",
+            "status": "draft",
+            "author_id": 5,
+            "author_login": "pica_junior",
+            "categories": [
+                "pica-junior"
+            ],
+            "tags": [],
+            "featured_media": 0,
+            "series": [],
+            "block_names": [
+                "core/heading",
+                "core/paragraph"
+            ],
+            "note_ids": [],
+            "meta": {
+                "_elementor_edit_mode": "",
+                "classic-editor-remember": "",
+                "_series_part": "",
+                "_thumbnail_id": ""
+            }
+        }
+    },
+    "notes": [
+        {
+            "post_id": 5007,
+            "comment_id": 8,
+            "type": "note",
+            "status": "hold",
+            "content": "Redaktion: Bitte diese Zahl prüfen."
+        }
+    ],
+    "publishpress": {
+        "authors_plugin": "4.20.1",
+        "status_plugin": "1.3.8",
+        "series_plugin": "3.2.0",
+        "checklists_plugin": "2.31.0",
+        "publishpress_post_status": "pitch",
+        "authors_for_publishpress_post": [
+            {
+                "term_id": 10,
+                "display_name": "Pica Author",
+                "slug": "pica_author",
+                "is_guest": false
+            },
+            {
+                "term_id": 11,
+                "display_name": "Gastautor Pica",
+                "slug": "pica-guest",
+                "is_guest": true
+            }
+        ]
+    }
+}

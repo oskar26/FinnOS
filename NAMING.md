@@ -45,6 +45,7 @@
 | `finn-open` | Unified CLI target/file/URL opener (`finn-session` client) |
 | `finn-cursors` | SVG-to-XCursor theme generator (`finn-light`, `finn-dark`) |
 | `finn-display` | Display resolution, refresh-rate & scale helper |
+| `finn-fetch` | Own system fetch: Finn mark in ANSI from its real vector geometry, facts from `/proc` |
 | `finn-win` | Windows compatibility CLI (`Wine`/`Proton`/`Hangover`, MSI/EXE install/uninstall, PE inspection) |
 | `finn-darwin` | Clean-room macOS compatibility runtime (`Mach-O`, `libSystem`, `libobjc`, `Foundation`, `CoreGraphics`, subset `Swift`/`SwiftUI`, `AppKit-on-Qt6`, `.dmg`/`.pkg`/`.zip`/`.app` installer) |
 | `finn-ohos` | Clean-room OpenHarmony 6.1 LTS (API Level 23) runtime & installer (`.hap`/`.hsp`/`.app` ZIP + HTTP install, subset Panda `modules.abc` VM, `UIAbility`, `ArkUI-on-Qt6`, NAPI host bridge) |

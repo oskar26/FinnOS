@@ -33,12 +33,12 @@ src/darwin       finn-darwin: clean-room 64-bit Mach-O loader, ObjC/Foundation/A
 src/ohos         finn-ohos: clean-room OpenHarmony 6.1 LTS (.hap/.hsp/.app, Panda VM, ArkUI-on-Qt6, NAPI)
 src/android      finn-android: clean-room Android 17 APK/AXML/DEX inspector & AXML-to-Qt6 layout previewer
 src/ota          finn-update & finn_ota: Ed25519 A/B OTA updater, HTTP Range, zstd delta, boot backends
-src/common       paths.hpp (shared paths) and liquid_glass.hpp (header-only CPU SDF glass renderer)
+src/common       paths.hpp (shared paths), liquid_glass.hpp (header-only CPU SDF glass renderer), terminal_vt.hpp (Qt-free, unit-tested VT/ANSI model behind finn-terminal)
 apps/<id>        11 registry apps (settings, files, terminal, notes, store, viewer, monitor,
                  calculator, archive, capture, flourish) + wallpaper, oobe, recovery-mode
 ui/_tokens.fui   the only source of the palette and design tokens
 tools/           tokens.py, finn-sdk, finn-win, finn-display, finn-guest-tools, finn-emulator,
-                 finn-oobe-apply, finn-open, finn-cursors, coff2efi.py, check-branding.sh
+                 finn-oobe-apply, finn-open, finn-cursors, finn-fetch, coff2efi.py, check-branding.sh
 sdk/             finn-app.schema.json, sdk/template, host SDK tests
 repo/            first-party [finnos] pacman repository signing & publishing scripts
 ota/             OTA keygen, publisher, grub-ab.cfg, and loopback A/B verification script

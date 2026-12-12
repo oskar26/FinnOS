@@ -53,7 +53,7 @@ apps: configure
 		finn-greeter recovery-mode finn-oobe
 
 tools: configure
-	cmake --build $(BUILD_DIR) --target finn-open finn-cursors finn-display finn-accounts
+	cmake --build $(BUILD_DIR) --target finn-open finn-cursors finn-display finn-accounts finn-fetch
 
 # A separate target: a host without libpam configures with the target absent,
 # and `make tools` must still succeed there.
@@ -123,6 +123,7 @@ install: all install-udev-rules
 		> $(DESTDIR)/etc/gtk-4.0/settings.ini
 	install -d $(DESTDIR)$(PREFIX)/bin
 	install -m755 $(BUILD_DIR)/tools/finn-display $(DESTDIR)$(PREFIX)/bin/finn-display
+	install -m755 $(BUILD_DIR)/tools/finn-fetch $(DESTDIR)$(PREFIX)/bin/finn-fetch
 	install -m755 tools/finn-guest-tools $(DESTDIR)$(PREFIX)/bin/finn-guest-tools
 	install -m755 tools/finn-apple-wifi $(DESTDIR)$(PREFIX)/bin/finn-apple-wifi
 	install -m755 tools/finn-sdk $(DESTDIR)$(PREFIX)/bin/finn-sdk
@@ -184,6 +185,7 @@ install: all install-udev-rules
 	ln -sf $(PREFIX)/bin/finn-cursors $(DESTDIR)/usr/bin/finn-cursors
 	ln -sf $(PREFIX)/bin/finn-win $(DESTDIR)/usr/bin/finn-win
 	ln -sf $(PREFIX)/bin/finn-emulator $(DESTDIR)/usr/bin/finn-emulator
+	ln -sf $(PREFIX)/bin/finn-fetch $(DESTDIR)/usr/bin/finn-fetch
 	ln -sf $(PREFIX)/bin/finn-darwin $(DESTDIR)/usr/bin/finn-darwin
 	ln -sf $(PREFIX)/bin/finn-ohos $(DESTDIR)/usr/bin/finn-ohos
 	ln -sf $(PREFIX)/bin/finn-android $(DESTDIR)/usr/bin/finn-android

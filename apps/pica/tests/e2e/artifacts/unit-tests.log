@@ -1,0 +1,448 @@
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /build/core
+ninja: no work to do.
+PASS mixed: parser reports no error
+PASS mixed: untouched document is byte-identical
+PASS mixed: nine top-level entries
+PASS mixed: leading free HTML entry
+PASS mixed: first supported paragraph
+PASS mixed: columns is parsed and locked
+PASS mixed: columns inner blocks are parsed
+PASS mixed: nested column is locked
+PASS mixed: plugin block is locked
+PASS mixed: plugin raw is exact
+PASS mixed: trailing free HTML entry
+PASS self-closing: no parser error
+PASS self-closing: exact round-trip
+PASS self-closing: three blocks
+PASS self-closing: spacer has no inner content
+PASS self-closing: unknown core block is locked
+PASS self-closing: supported separator is editable
+PASS self-closing: attributes parsed
+PASS self-closing: compact spelling is parsed
+PASS self-closing: compact spelling round-trips
+PASS nested: no parser error
+PASS nested: columns/group round-trip is exact
+PASS nested: group is locked
+PASS nested: columns is locked
+PASS nested: paragraphs beneath locked blocks are parsed
+PASS nested: both column blocks are present
+PASS note: no parser error
+PASS note: metadata.noteId is exposed
+PASS note: untouched note block round-trips
+PASS note: editing text keeps metadata.noteId
+PASS note: edited text is serialized
+PASS note: setting note_id alone injects metadata
+PASS note: nested block noteId is found
+PASS note: child paragraph found
+PASS note: a nested note is not dropped by a container
+PASS note: container rebuild keeps the child text
+PASS plugin: no parser error
+PASS plugin: block is locked
+PASS plugin: raw contains the exact source
+PASS plugin: byte-for-byte preservation
+PASS plugin: attributes are still readable
+PASS plugin: self-closing unknown block is exact
+PASS paragraph: canonical serialization
+PASS heading: level and class
+PASS heading: level change rewrites the tag
+PASS list: unordered wrapper
+PASS list: list-item block comments
+PASS list: first item serialized
+PASS list: second item serialized
+PASS list: ordered wrapper
+PASS quote: canonical serialization
+PASS quote: nested paragraph is wrapped
+PASS quote: nested paragraph text
+PASS text: pullquote wrapper
+PASS text: verse wrapper
+PASS text: preformatted wrapper
+PASS text: code wrapper
+PASS text: separator markup
+PASS text: spacer markup
+PASS text: button markup
+PASS text: more markup
+PASS image: figure markup
+PASS image: img src and alt
+PASS image: figcaption
+PASS image: url attribute is serialized
+PASS image: parsed block
+PASS image: original figure markup is preserved
+PASS image: note survives preservation
+PASS registry: every implemented block is native
+PASS registry: core/table has no native editor
+PASS registry: core/table has no native renderer
+PASS registry: core/table is not silently supported
+PASS registry: core/details has no native editor
+PASS registry: core/details has no native renderer
+PASS registry: core/details is not silently supported
+PASS registry: core/gallery has no native editor
+PASS registry: core/gallery has no native renderer
+PASS registry: core/gallery is not silently supported
+PASS registry: core/video has no native editor
+PASS registry: core/video has no native renderer
+PASS registry: core/video is not silently supported
+PASS registry: core/audio has no native editor
+PASS registry: core/audio has no native renderer
+PASS registry: core/audio is not silently supported
+PASS registry: core/file has no native editor
+PASS registry: core/file has no native renderer
+PASS registry: core/file is not silently supported
+PASS registry: core/media-text has no native editor
+PASS registry: core/media-text has no native renderer
+PASS registry: core/media-text is not silently supported
+PASS registry: core/embed has no native editor
+PASS registry: core/embed has no native renderer
+PASS registry: core/embed is not silently supported
+PASS registry: core/button has no native editor
+PASS registry: core/button has no native renderer
+PASS registry: core/button is not silently supported
+PASS registry: core/more has no native editor
+PASS registry: core/more has no native renderer
+PASS registry: core/more is not silently supported
+PASS registry: core/freeform has no native editor
+PASS registry: core/freeform has no native renderer
+PASS registry: core/freeform is not silently supported
+PASS registry: text blocks accept set_block_text
+PASS registry: non-text blocks reject set_block_text
+PASS registry: the three name lists are identical today
+PASS registry: native list is complete and stable
+PASS registry: parser locks core/table
+PASS registry: locked core/table round-trips
+PASS registry: parser locks core/details
+PASS registry: locked core/details round-trips
+PASS registry: parser locks core/gallery
+PASS registry: locked core/gallery round-trips
+PASS registry: parser locks core/video
+PASS registry: locked core/video round-trips
+PASS registry: parser locks core/audio
+PASS registry: locked core/audio round-trips
+PASS registry: parser locks core/file
+PASS registry: locked core/file round-trips
+PASS registry: parser locks core/media-text
+PASS registry: locked core/media-text round-trips
+PASS registry: parser locks core/embed
+PASS registry: locked core/embed round-trips
+PASS registry: parser locks core/button
+PASS registry: locked core/button round-trips
+PASS registry: parser locks core/more
+PASS registry: locked core/more round-trips
+PASS registry: parser locks core/freeform
+PASS registry: locked core/freeform round-trips
+PASS edit: plain paragraph text is accepted
+PASS edit: plain text is escaped
+PASS edit: paragraph markup is accepted
+PASS edit: inline markup survives
+PASS edit: heading text is accepted
+PASS edit: heading keeps its level
+PASS edit: already-escaped code text is accepted
+PASS edit: code is not double-escaped
+PASS edit: locked block is refused with a reason
+PASS edit: free HTML is refused
+PASS edit: non-text block is refused with a reason
+PASS edit: plain list text is accepted
+PASS edit: list keeps its unordered wrapper
+PASS edit: first list item survives and is escaped
+PASS edit: second list item survives
+PASS edit: list child tree is rebuilt
+PASS edit: list text survives a serialize/reparse
+PASS edit: list output is stable
+PASS edit: ordered list text is accepted
+PASS edit: ordered list keeps the ol wrapper and start
+PASS edit: nested list is parsed
+PASS edit: structured list text is accepted
+PASS edit: nested list structure survives
+PASS edit: plain quote text is accepted
+PASS edit: quote keeps its blockquote structure
+PASS edit: quote text is serialized
+PASS edit: quote text survives a serialize/reparse
+PASS edit: quote is parsed
+PASS edit: full quote markup is accepted
+PASS edit: edited quote text is serialized
+PASS edit: edited quote keeps its child block
+PASS edit: plain pullquote text is accepted
+PASS edit: pullquote keeps figure/blockquote structure
+PASS edit: pullquote citation is preserved
+PASS edit: pullquote text survives a serialize/reparse
+PASS edit: pullquote is parsed
+PASS edit: full pullquote markup is accepted
+PASS edit: edited pullquote text is serialized
+PASS edit: edited pullquote keeps its citation
+PASS edit-note: block is parsed
+PASS edit-note: noted paragraph accepts text
+PASS edit-note: array noteId is not dropped
+PASS edit-note: array noteId stays an array
+PASS edit-note: quote is parsed
+PASS edit-note: noted quote accepts text
+PASS edit-note: container noteId survives
+PASS edit-note: structured quote edit is accepted
+PASS edit-note: child noteId survives a quote edit
+PASS note-id: array first id is exposed
+PASS note-id: array ids are exposed
+PASS note-id: untouched array round-trips
+PASS note-id: array block accepts an edit
+PASS note-id: edit keeps the array representation
+PASS note-id: every array id is exposed in order
+PASS note-id: no array id is dropped on edit
+PASS note-id: scalar number is read
+PASS note-id: scalar number keeps its type
+PASS note-id: string note id is read
+PASS note-id: string note id list is read
+PASS note-id: unchanged first id preserves the array
+PASS image-fidelity: block is parsed
+PASS image-fidelity: id class and alt survive an edit
+PASS image-fidelity: empty alt is not invented
+PASS image-fidelity: figure size class survives
+PASS image-fidelity: edited caption is serialized
+PASS image-fidelity: empty alt is omitted
+PASS image-fidelity: extra img classes survive
+PASS image-fidelity: srcset survives
+PASS image-fidelity: sizes survive
+PASS image-fidelity: width survives
+PASS image-fidelity: height survives
+PASS image-fidelity: extra figure class survives
+PASS align: paragraph emits has-text-align-*
+PASS align: paragraph emits has-drop-cap
+PASS align: paragraph keeps extra classes
+PASS align: paragraph alignment change is emitted
+PASS align: old paragraph alignment is removed
+PASS align: disabled drop cap is removed
+PASS align: heading keeps id and extra classes
+PASS align: heading emits has-text-align-*
+PASS align: heading level change keeps extra classes
+PASS footnote: generated id is a lowercase v4 UUID
+PASS footnote: inline reference matches WordPress 6.9
+PASS footnote: empty id produces no reference
+PASS footnote: block is self-closing
+PASS footnote: noted block keeps its attributes
+PASS footnote: noted block stays self-closing
+PASS footnote: meta has both entries
+PASS footnote: meta keeps the id
+PASS footnote: meta keeps the content
+PASS footnote: meta JSON is an array
+PASS footnote: meta JSON round-trips
+PASS footnote: parsed meta id round-trips
+PASS footnote: parsed meta HTML round-trips
+PASS footnote: invalid meta reports an error
+PASS footnote: non-array meta reports an error
+PASS footnote: reference is serialized in the paragraph
+PASS footnote: list block is self-closing in content
+PASS footnote: serialized document reparses
+PASS credit: exact concept line
+PASS credit: creator only
+PASS credit: missing creator is omitted
+PASS credit: missing origin is omitted
+PASS credit: empty credit produces no line
+PASS checklist: bare article is not ready
+PASS checklist: missing author
+PASS checklist: missing category
+PASS checklist: missing featured image
+PASS checklist: no images means no credit needed
+PASS checklist: excerpt is a hint
+PASS checklist: sources is a hint
+PASS checklist: featured image needs a credit
+PASS checklist: footnotes satisfy the sources hint
+PASS checklist: complete article passes
+PASS checklist: no leftovers when everything is set
+PASS checklist: unknown required item fails closed
+PASS checklist: German rule aliases are understood
+PASS validation: inline image credit passes
+PASS validation: inline alt text and sources pass
+PASS validation: inline image without credit fails
+PASS free: no parser error
+PASS free: single synthetic entry
+PASS free: HTML-only content round-trips
+PASS free: empty content has no blocks
+PASS free: empty block list serializes to nothing
+PASS edge: no parser error
+PASS edge: note id containing -- is read
+PASS edge: -- in JSON attributes round-trips
+PASS edge: generated JSON escapes --
+PASS edge: generated JSON uses the WordPress escape
+PASS edge: --> inside a JSON string is preserved
+
+259 checks, 0 failed
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /build/sync
+ninja: no work to do.
+PASS https enforcement
+PASS discovery and auth
+PASS error mapping
+PASS posts and detail
+PASS create update submit
+PASS marker and unsupported endpoints
+PASS notes via comments and block association
+PASS revisions
+PASS note writes
+PASS capability model
+PASS media upload
+PASS media update
+PASS categories and tags
+PASS url policy
+PASS pure models
+PASS unregistered meta refusal
+205 checks, 0 failure(s)
+PASS round trip
+PASS legacy record defaults
+PASS index and queries
+PASS atomic overwrite
+PASS generated id and remove
+PASS site matching
+PASS private permissions
+74 checks, 0 failure(s)
+PASS 2 s and 30 s debounce
+PASS idempotent retry
+PASS double upload during create
+PASS double upload during update
+PASS reopen pending draft
+PASS mismatched site stays
+PASS mismatched site not uploaded
+PASS conflict copy
+PASS remote title-only edit
+PASS remote excerpt-only edit
+PASS remote content-only edit
+PASS unchanged remote
+PASS baseline survives restart
+PASS local restore
+PASS read-only refusal
+PASS submit flow
+138 checks, 0 failure(s)
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR) 
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /build/controller
+[1/10] Automatic MOC for target pica_controller_tests
+[2/10] Automatic MOC for target pica_controller_integration
+[3/10] Building CXX object CMakeFiles/pica_controller_tests.dir/pica_controller_tests_autogen/mocs_compilation.cpp.o
+[4/10] Building CXX object CMakeFiles/pica_controller_tests.dir/controller_tests.cpp.o
+[5/10] Building CXX object CMakeFiles/pica_controller_integration.dir/pica_controller_integration_autogen/mocs_compilation.cpp.o
+[6/10] Building CXX object CMakeFiles/pica_controller_integration.dir/controller_integration.cpp.o
+[7/10] Building CXX object CMakeFiles/pica_controller_tests.dir/src/apps/pica/app_controller.cpp.o
+[8/10] Building CXX object CMakeFiles/pica_controller_integration.dir/src/apps/pica/app_controller.cpp.o
+[9/10] Linking CXX executable pica_controller_tests
+[10/10] Linking CXX executable pica_controller_integration
+pica_controller_tests: all checks passed
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR) 
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /build/export
+ninja: no work to do.
+PASS  Fixel Display test font was loaded
+Export test directory: /build/export/out
+PASS  test image was written
+PASS  docx export returns true
+PASS  docx file is non-trivial (/build/export/out/artikel.docx)
+      OK docx
+PASS  docx package passes the Python zipfile check
+PASS  odt export returns true
+PASS  odt file is non-trivial (/build/export/out/artikel.odt)
+      OK odt
+PASS  odt package passes the Python zipfile check
+PASS  pdf export returns true
+PASS  pdf file is non-trivial (/build/export/out/artikel.pdf)
+PASS  PDF starts with %PDF-
+      OK pdf (24811 bytes)
+PASS  pdf package passes the Python zipfile check
+PASS  docx export returns true
+PASS  docx file is non-trivial (/build/export/out/leer.docx)
+      OK docx (empty article)
+PASS  docx package passes the Python zipfile check
+PASS  odt export returns true
+PASS  odt file is non-trivial (/build/export/out/leer.odt)
+      OK odt (empty article)
+PASS  odt package passes the Python zipfile check
+PASS  pdf export returns true
+PASS  pdf file is non-trivial (/build/export/out/leer.pdf)
+PASS  PDF starts with %PDF-
+      OK pdf (6509 bytes, empty article)
+PASS  pdf package passes the Python zipfile check
+PASS  export into a missing directory fails
+PASS  missing-directory failure carries a reason
+
+ALL EXPORT TESTS PASSED
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /build/lectorate
+ninja: no work to do.
+PASS identical text has no hunks
+PASS identical versions compare equal
+PASS summary marks identical
+PASS identical summary text
+PASS identical plain diff is empty
+PASS identical
+PASS insert produces one hunk
+PASS insert hunk left line count
+PASS insert hunk right line count
+PASS insert has one added line
+PASS insert has no removed line
+PASS insert added text
+PASS insert keeps leading context
+PASS insert
+PASS delete produces one hunk
+PASS delete has one removed line
+PASS delete has no added line
+PASS delete removed text
+PASS delete
+PASS replace produces one hunk
+PASS replace has one removed line
+PASS replace has one added line
+PASS replace removed text
+PASS replace added text
+PASS replace carries word-level fallback
+PASS replace carries inline segments
+PASS replace
+PASS word diff is not empty
+PASS word diff added word
+PASS word diff has no removal
+PASS word diff context rebuilds the text
+PASS word replace has two segments
+PASS word replace removed segment
+PASS word replace added segment
+PASS equal words produce no segments
+PASS word diff
+PASS UTF-8 insertion counted
+PASS UTF-8 inserted line preserved
+PASS UTF-8 context preserved
+PASS emoji context preserved
+PASS CJK context preserved
+PASS utf-8
+PASS empty to text is one hunk
+PASS empty to text adds a line
+PASS empty to text removes nothing
+PASS text to empty removes a line
+PASS empty to empty has no hunks
+PASS a blank line is a real added line
+PASS empty
+PASS title change is detected
+PASS unchanged content has no hunks
+PASS unchanged excerpt has no hunks
+PASS title-only comparison is not identical
+PASS summary marks only the title
+PASS title-only summary text
+PASS title only
+PASS HTML diff marks removals
+PASS HTML diff marks additions
+PASS HTML diff escapes removed text
+PASS HTML diff escapes added text
+PASS HTML diff does not emit raw input markup
+PASS plain diff prefixes removed line
+PASS plain diff prefixes added line
+PASS plain diff has a hunk header
+PASS comparison plain diff labels the field
+PASS comparison plain diff omits unchanged fields
+PASS html and plain
+PASS distant changes produce two hunks
+PASS hunks are ordered by position
+PASS both hunks contain a change
+PASS hunk splitting
+PASS plain diff is deterministic
+PASS HTML diff is deterministic
+PASS summary is deterministic
+PASS determinism
+PASS local side name
+PASS remote side name
+PASS revision side name
+PASS side names
+67 checks, 0 failure(s)

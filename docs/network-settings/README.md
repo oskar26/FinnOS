@@ -22,8 +22,18 @@ and test commands.
 | `06-ipv6-dns-window.png` | 800×540 crop of `05`. |
 | `07-hardware-mtu.png` | Full frame: driver, MAC, link speed and MTU. |
 | `08-hardware-mtu-window.png` | 800×540 crop of `07`. |
+| `09-wifi-other-network.png` | Full 1920×1080 frame: Wi-Fi page with the saved profile `Home-Profile` marked connected although its name differs from the SSID, and the **Other network** row. |
+| `10-wifi-other-network-window.png` | 800×540 crop of `09`. |
+| `11-join-enterprise.png` | Full frame: **Other network** with Enterprise security, user name and CA certificate. |
+| `12-join-enterprise-window.png` | 800×540 crop of `11`. |
+| `13-network-services.png` | Network page with the captive-portal card, VPN and Proxy rows; fake connectivity `portal`, fake VPN profiles `Office` and `Work`. |
+| `14-vpn.png` | VPN page: a VPN and a connected WireGuard profile, with WireGuard import. |
+| `15-proxy.png` | Proxy page in manual mode with HTTP, HTTPS and bypass fields. |
+| `16-join-tls.png` | **Other network** with Enterprise → TLS: method PEAP/TLS, **WPA3 only**, user name, client certificate and private key, no password field. |
 
-The addresses, DNS and MTU come from the fake state (`10.0.2.15/24`,
+The connected state in `09` comes from the fake `nmcli` active list, with a
+profile name that differs from its SSID. The addresses, DNS and MTU come from
+the fake state (`10.0.2.15/24`,
 `2001:db8::42/64`, `fe80::42`, `1500`). The interface name, MAC and link state
 come from the VM's virtio interface. The Apple row is visible because the fake
 iMac has a BCM4311 with no `b43` firmware; it is hidden when there is nothing

@@ -1,0 +1,5 @@
+Pica end-to-end acceptance
+site: http://127.0.0.1:8088
+image: finn-pica-build:local
+date: 2026-12-11T00:09:49+01:00
+failures: 0

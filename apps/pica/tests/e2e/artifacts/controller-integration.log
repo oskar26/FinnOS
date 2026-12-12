@@ -1,0 +1,97 @@
+ok   site discovery succeeds
+ok   site host is the local test bed
+ok   siteIconUrl matches the /wp-json/ site_icon_url
+ok   application-password sign-in succeeds
+ok   account name is set
+ok   account role is set
+ok   edit_posts capability is exposed
+ok   /wp/v2/statuses exposes the PublishPress 'pitch' status
+ok   PublishPress Authors loaded
+ok   author list contains pica_admin
+ok   series endpoint has a definite result
+ok   PublishPress Series returned at least one series
+--   series available: yes (count 1)
+ok   /wp/v2/categories supplied the category catalog
+ok   /wp/v2/tags supplied the tag catalog
+ok   a successful category load has no error reason
+ok   a successful tag load has no error reason
+ok   the category catalog contains 'Wirtschaft'
+ok   article list includes the seeded posts
+ok   open the all-blocks draft
+ok   5001 is editable
+ok   5001 has draft status
+ok   5001 exposes its block corpus
+ok   5001 has a word count
+ok   5001 has a WordPress preview URL
+ok   5001 footnotes become source rows
+ok   5001 has a footnotes block
+ok   previewUrl is previewUrlForPost(), not a rebuilt / URL
+ok   5001 exports to DOCX through the controller
+ok   the live export is not empty
+ok   revision query has a definite result
+--   revisions: Für diesen Artikel gibt es keine Revisionen.
+ok   5008 featured image URL comes from the media item
+ok   imageMap file is the same real media URL
+ok   credit entered without a media id stays local-only
+ok   no media update is pending before an image exists
+ok   a failed media update is exposed
+ok   a failed online caption does not satisfy the credit row
+ok   the failed credit row carries an explicit reason
+ok   selecting a media id enqueues the stored credit
+ok   setFeaturedMedia updates the media caption from local credit
+ok   mediaUpdated refreshes the local media model
+ok   the media fixture is restored
+ok   Elementor draft is read-only
+ok   Elementor draft is read-only (reason: Dieser Artikel wurde mit Elementor gebaut; Pica bearbeitet ihn nicht.)
+ok   Elementor draft is read-only refuses the edit
+ok   Elementor draft is read-only edit refusal has a reason
+ok   classic draft is read-only
+ok   classic draft is read-only (reason: Dieser Artikel nutzt den klassischen Editor; Pica zeigt ihn nur lesend.)
+ok   classic draft is read-only refuses the edit
+ok   classic draft is read-only edit refusal has a reason
+ok   published draft is read-only
+ok   published draft is read-only (reason: Veröffentlichte Artikel sind in Pica nur lesbar, damit nichts versehentlich live geht.)
+ok   published draft is read-only refuses the edit
+ok   published draft is read-only edit refusal has a reason
+ok   5007 keeps attrs.metadata.noteId on its block
+ok   block notes loaded from WordPress
+ok   comment 8 is returned as a note
+ok   comment 8 is associated with editable block index 1
+ok   the note text lands on block row 1
+ok   resolveNote closes a WordPress note
+ok   resolveNote(false) reopens the same note
+ok   created note is associated with its block after upload
+ok   WordPress post content contains metadata.noteId
+ok   the persisted noteId is the created comment id
+ok   a note stays status=hold while open
+ok   resolveNote persists _wp_note_status=resolved
+ok   resolveNote(false) persists a null note status
+ok   newArticle creates a local draft
+ok   insert a paragraph into the disposable draft
+ok   second client signs in for conflict simulation
+ok   read 5001 through a second client
+ok   required checklist passes on the disposable draft
+ok   saveNow reports a local/remote saved state
+ok   upload creates a WordPress draft
+ok   read the created WordPress draft
+ok   created post is a draft, never published
+ok   created title matches the local title
+ok   submit moves the draft to pending
+ok   read the submitted post
+ok   WordPress sees the post as pending
+ok   second client changes the remote draft
+ok   the remote title really changed
+ok   the remote content really changed
+ok   upload detects the remote change
+ok   conflict shows the local title
+ok   conflict shows the online title
+ok   save state is conflict
+ok   saveConflictCopy creates a new draft
+ok   read the conflict copy
+ok   the conflict copy keeps the local title
+ok   the conflict copy is not published
+ok   second client creates a revision candidate
+--   revision state: Revision 6365 geladen.
+ok   a raw revision can be restored
+ok   restoreRevision PATCHes the parent with raw fields
+pica_controller_integration: all checks passed

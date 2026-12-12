@@ -33,7 +33,12 @@ else
 fi
 
 echo "==> syncing $ROOT -> $HOST:$REMOTE"
-tar --no-mac-metadata -C "$ROOT" -cf - \
+# --no-mac-metadata strips macOS quarantine xattrs during the stream; it is
+# a bsdtar flag and unknown to GNU tar on Linux hosts, so it is passed only
+# where it exists.
+TAR_MAC_FLAGS=""
+[ "$(uname)" = "Darwin" ] && TAR_MAC_FLAGS="--no-mac-metadata"
+tar $TAR_MAC_FLAGS -C "$ROOT" -cf - \
     --exclude='.git' \
     --exclude='.commandcode' \
     --exclude='*.o' \

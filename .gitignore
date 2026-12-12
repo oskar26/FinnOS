@@ -83,3 +83,5 @@ build/
 
 /tests/unit/test_viewer_controller
 /tests/unit/moc_viewer_controller.cpp
+
+node_modules/

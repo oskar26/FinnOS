@@ -1,0 +1,41 @@
+ok   GET /wp-json/ answers 200
+ok   /wp-json/ names the site
+ok   discovery returns an absolute site icon URL
+--   site icon: /wp-content/uploads/2026/12/pica-site-icon.png
+ok   discovery exposes the application-password authorisation URL
+ok   application-password sign-in returns the current user
+ok   the authenticated user has a display name
+ok   capabilities (not role names) expose edit_posts
+ok   the article list answers with a JSON array
+ok   status=any lists every seeded post (missing: [])
+ok   seeded post 5006 is pending review
+ok   seeded post 5005 is published
+ok   post 5001 opens in the edit context
+ok   post 5001 exposes its full block corpus (46 blocks)
+ok   every expected block type is present (absent: [])
+ok   all five embed providers are in the corpus
+--   5001 block types: 23 distinct, 46 delimiters
+ok   a disposable draft can be created from 5001
+ok   5001 has a paragraph to edit
+ok   title and paragraph save
+ok   the edited draft reads back
+ok   the saved title reads back
+ok   the saved paragraph reads back
+ok   the block count is unchanged by the edit
+ok   the copy did not invent a note association
+ok   a disposable draft can be created for submit
+ok   submit sets the post to pending review
+ok   the pending post is not visible to anonymous readers
+ok   the pending post is not in the public article list
+ok   post 5007 keeps attrs.metadata.noteId = [8]
+ok   comment 8 is returned as a block note
+ok   the comments endpoint returns notes, not ordinary comments
+ok   post 5008 opens in the edit context
+ok   PublishPress Authors returns two authors (2)
+ok   one of the two authors is a guest author
+ok   PublishPress Series association is present
+ok   the series endpoint lists at least one series
+ok   PublishPress Statuses registers the 'pitch' status
+ok   another PublishPress custom status is registered
+ok   core draft/pending statuses remain available
+rest_checks: all checks passed

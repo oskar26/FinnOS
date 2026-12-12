@@ -18,12 +18,12 @@ src/darwin/      finn-darwin (64-bit Mach-O loader, objc_msgSend asm, Foundation
 src/ohos/        finn-ohos (OpenHarmony 6.1 LTS .hap/.hsp/.app installer, Panda VM, ArkUI-on-Qt6, NAPI)
 src/android/     finn-android (Android 17 APK/AXML/ARSC/DEX inspector, 14-widget Qt 6 previewer)
 src/ota/         finn-update & finn_ota (Ed25519 manifests, HTTP Range, zstd deltas, systemd-boot/GRUB)
-src/common/      paths.hpp (shared paths & kBootMarkSizePx) & liquid_glass.hpp (CPU SDF glass)
+src/common/      paths.hpp (shared paths & kBootMarkSizePx), liquid_glass.hpp (CPU SDF glass) & terminal_vt.hpp (Qt-free VT/ANSI screen model, tested by tests/unit/test_terminal_vt)
 apps/<id>/       11 registry apps (settings, files, terminal, notes, store, viewer, monitor,
                  calculator, archive, capture, flourish) + wallpaper, oobe, recovery-mode
 ui/_tokens.fui   single source of truth for palette, spacing, radii, motion, breakpoints
 tools/           tokens.py, finn-sdk, finn-win, finn-display, finn-guest-tools,
-                 finn-apple-wifi, finn-emulator, finn-oobe-apply, finn-open, finn-cursors,
+                 finn-apple-wifi, finn-emulator, finn-oobe-apply, finn-open, finn-cursors, finn-fetch,
                  coff2efi.py, check-branding.sh
 sdk/             finn-app.schema.json, sdk/template/, sdk/tests/
 repo/            [finnos] pacman repository signing & publishing scripts

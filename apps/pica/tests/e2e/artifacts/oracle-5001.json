@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "samples": 1,
+    "ok": 1,
+    "unregistered": 0,
+    "canonicalized": 0,
+    "invalid": 0,
+    "exitCode": 0
+  },
+  "results": [
+    {
+      "name": "../e2e/artifacts/content-5001.html",
+      "source": "/home/oskar/antigravity/finn-os/finn os/apps/pica/tests/e2e/artifacts/content-5001.html",
+      "bytes": 8012,
+      "blocks": 46,
+      "unregistered": [],
+      "errors": [],
+      "warnings": [],
+      "serialization": "byte-identical",
+      "byteIdentical": true,
+      "valid": true,
+      "status": "ok"
+    }
+  ]
+}
