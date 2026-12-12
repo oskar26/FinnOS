@@ -102,11 +102,16 @@ FinnApplicationWindow {
     }
     readonly property color termDim: Qt.alpha(win.termInk, 0.6)
     readonly property color termHair: Qt.alpha(win.termInk, 0.22)
+    // R8-2: fester dunkler Ink auf weißem Frost — unabhängig vom Scheme
+    readonly property color frostInk: "#10131A"
+    readonly property color frostDim: Qt.alpha(frostInk, 0.62)
+    readonly property color frostHair: Qt.alpha(frostInk, 0.24)
 
+    // R8-2: Weißes Frosted-Blur statt scheme-getöntem Tint — alle Frost-Flächen
+    // (Tab-Leiste, Panels) sind hell; der Lesbarkeits-Kontrast kommt über den
+    // festen frostInk (dunkel) statt über den Scheme-Ink des Terminal-Inhalts.
     function termFrost(alpha) {
-        const item = activeTermItem()
-        const c = item ? item.schemeBackground(item.colorScheme) : "#16181D"
-        return FinnTheme.withAlpha(c, alpha)
+        return FinnTheme.withAlpha("#FFFFFF", alpha)
     }
 
     function schemeNamesDynamic() {
@@ -376,8 +381,8 @@ FinnApplicationWindow {
                         FinnSquircle {
                             anchors.fill: parent
                             radius: 8
-                            color: isSel ? FinnTheme.withAlpha(FinnTheme.ink, 0.14) : (tabMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.08) : "transparent")
-                            borderColor: isSel ? FinnTheme.hair : "transparent"
+                            color: isSel ? FinnTheme.withAlpha(win.frostInk, 0.14) : (tabMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
+                            borderColor: isSel ? win.frostHair : "transparent"
                             borderWidth: isSel ? 0.6 : 0
                         }
 
@@ -442,14 +447,14 @@ FinnApplicationWindow {
                                 width: 6
                                 height: 6
                                 radius: 3
-                                color: isSel ? FinnTheme.accent : FinnTheme.mute
+                                color: isSel ? FinnTheme.accent : win.frostHair
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             Text {
                                 id: tabLabel
                                 text: model.label
-                                color: isSel ? FinnTheme.ink : FinnTheme.dim
+                                color: isSel ? win.frostInk : win.frostDim
                                 font.family: FinnTheme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: isSel ? Font.Medium : Font.Normal
@@ -464,7 +469,7 @@ FinnApplicationWindow {
                             TextInput {
                                 id: renameField
                                 text: model.label
-                                color: "#F8FAFC"
+                                color: win.frostInk
                                 font.family: FinnTheme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
@@ -500,15 +505,15 @@ FinnApplicationWindow {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: 4
-                                    color: closeMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.16)
-                                         : (closeMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.10) : "transparent")
+                                    color: closeMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                                         : (closeMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.10) : "transparent")
                                 }
 
                                 FinnIcon {
                                     anchors.centerIn: parent
                                     name: "x"
                                     size: 11
-                                    tint: closeMa.containsMouse ? FinnTheme.ink : FinnTheme.dim
+                                    tint: closeMa.containsMouse ? win.frostInk : win.frostDim
                                 }
 
                                 MouseArea {
@@ -532,8 +537,8 @@ FinnApplicationWindow {
                     FinnSquircle {
                         anchors.fill: parent
                         radius: FinnTheme.radiusSm
-                        color: addMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.20)
-                             : (addMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.12) : "transparent")
+                        color: addMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.20)
+                             : (addMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.12) : "transparent")
                         borderWidth: 0
                     }
 
@@ -541,7 +546,7 @@ FinnApplicationWindow {
                         anchors.centerIn: parent
                         name: "plus"
                         size: 14
-                        tint: addMa.containsMouse ? FinnTheme.ink : FinnTheme.dim
+                        tint: addMa.containsMouse ? win.frostInk : win.frostDim
                     }
 
                     MouseArea {
@@ -566,8 +571,8 @@ FinnApplicationWindow {
                     width: 28
                     height: 24
                     radius: FinnTheme.radiusSm
-                    color: splitMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.16)
-                         : (splitMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.08) : "transparent")
+                    color: splitMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                         : (splitMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
                     anchors.verticalCenter: parent.verticalCenter
 
                     // Split-Symbol: zwei Panes nebeneinander
@@ -601,13 +606,13 @@ FinnApplicationWindow {
                     width: 26
                     height: 24
                     radius: FinnTheme.radiusSm
-                    color: decMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.16)
-                         : (decMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.08) : "transparent")
+                    color: decMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                         : (decMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
                         anchors.centerIn: parent
                         text: "A-"
-                        color: decMa.containsMouse ? FinnTheme.ink : FinnTheme.dim
+                        color: decMa.containsMouse ? win.frostInk : win.frostDim
                         font.family: FinnTheme.fontFamily
                         font.pixelSize: 11
                     }
@@ -624,13 +629,13 @@ FinnApplicationWindow {
                     width: 26
                     height: 24
                     radius: FinnTheme.radiusSm
-                    color: incMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.16)
-                         : (incMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.08) : "transparent")
+                    color: incMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                         : (incMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
                         anchors.centerIn: parent
                         text: "A+"
-                        color: incMa.containsMouse ? FinnTheme.ink : FinnTheme.dim
+                        color: incMa.containsMouse ? win.frostInk : win.frostDim
                         font.family: FinnTheme.fontFamily
                         font.pixelSize: 11
                     }
@@ -647,14 +652,14 @@ FinnApplicationWindow {
                     width: clearLbl.implicitWidth + 12
                     height: 24
                     radius: FinnTheme.radiusSm
-                    color: clearMa.containsPress ? FinnTheme.withAlpha(FinnTheme.ink, 0.16)
-                         : (clearMa.containsMouse ? FinnTheme.withAlpha(FinnTheme.ink, 0.08) : "transparent")
+                    color: clearMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                         : (clearMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
                         id: clearLbl
                         anchors.centerIn: parent
                         text: qsTranslate("FinnOS", "Clear")
-                        color: clearMa.containsMouse ? FinnTheme.ink : FinnTheme.dim
+                        color: clearMa.containsMouse ? win.frostInk : win.frostDim
                         font.family: FinnTheme.fontFamily
                         font.pixelSize: 11
                     }
@@ -680,8 +685,8 @@ FinnApplicationWindow {
                     FinnSquircle {
                         anchors.fill: parent
                         radius: FinnTheme.radiusSm
-                        color: dotsMa.containsPress ? FinnTheme.withAlpha("#FFFFFF", 0.16)
-                             : (dotsMa.containsMouse ? FinnTheme.withAlpha("#FFFFFF", 0.08) : "transparent")
+                        color: dotsMa.containsPress ? FinnTheme.withAlpha(win.frostInk, 0.16)
+                             : (dotsMa.containsMouse ? FinnTheme.withAlpha(win.frostInk, 0.08) : "transparent")
                         borderWidth: 0
                     }
 
@@ -695,7 +700,7 @@ FinnApplicationWindow {
                                 width: 3
                                 height: 3
                                 radius: 1.5
-                                color: dotsMa.containsMouse ? "#F8FAFC" : "#94A3B8"
+                                color: dotsMa.containsMouse ? win.frostInk : win.frostDim
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -719,23 +724,7 @@ FinnApplicationWindow {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: FinnTheme.hair
-            }
-
-            // FINNDBG: Klick-Detektor unter der Leiste (sichtbar!)
-            MouseArea {
-                anchors.top: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 40
-                z: 99
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: function(mouse) {
-                    console.log("FINNDBG strip2 press", mouse.button, mouse.x, mouse.y)
-                }
-                onContainsMouseChanged: console.log("FINNDBG strip2 hover", containsMouse)
-                Rectangle { anchors.fill: parent; color: "#00FF00"; opacity: 0.25 }
+                color: win.frostHair
             }
         }
 
@@ -785,7 +774,9 @@ FinnApplicationWindow {
                     }
                     property int pasteLines: 0
                     onPasteMultilineRequested: function(lines) {
-                        if (!win.pasteGuardEnabled) return
+                        // R8-7: Guard aus bedeutet "ohne Nachfrage einfügen" —
+                        // vorher wurde die Paste verworfen ("nichts geht rein").
+                        if (!win.pasteGuardEnabled) { confirmPaste(); return }
                         pasteLines = lines
                         win.pasteConfirmOpen = true
                     }
@@ -1339,11 +1330,23 @@ FinnApplicationWindow {
             }
 
             Flickable {
+                id: settingsFlick
                 anchors.fill: parent
                 anchors.margins: 16
                 contentHeight: settingsCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                // R8-6: Wheel-Events explizit an den Flickable binden — in
+                // Wayland-Clients erreichen sie sonst nicht sicher das Panel
+                // (das Terminal-View darunter frisst sie als Scrollback).
+                WheelHandler {
+                    orientation: Qt.Vertical
+                    onWheel: function(event) {
+                        if (event.angleDelta.y === 0) return
+                        settingsFlick.contentY -= event.angleDelta.y / 120 * 48
+                        event.accepted = true
+                    }
+                }
 
                 Column {
                     id: settingsCol
@@ -1549,12 +1552,30 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        id: fetchRainRow
                         titleColor: win.termInk
                         subtitleColor: win.termDim
                         iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Fetch-Regen")
                         iconName: "code-01"
+                        // R8-1: Der Code-Regen wirkt ausschließlich im Hacker-Theme —
+                        // den Selektor nur dort zeigen, sonst stellt man im Standard
+                        // etwas ein, das nie passiert.
+                        readonly property bool hackerTheme: {
+                            win.settingsTick
+                            const it = termRepeater.itemAt(win.activeTabIndex)
+                            if (!it) return false
+                            // R8: colorScheme kann beim ersten Frame noch -1 sein —
+                            // ungeprägter Index crasht (Segfault, stiller Tod).
+                            const names = it.schemeNames()
+                            const idx = it.colorScheme
+                            if (!(idx >= 0 && idx < names.length)) return false
+                            const n = names[idx]
+                            return n.toLowerCase().indexOf("hacker") >= 0
+                        }
+                        visible: hackerTheme
+                        subtitle: qsTranslate("FinnOS", "Nur im Hacker-Theme sichtbar")
                         Row {
                             spacing: 5
                             anchors.verticalCenter: parent.verticalCenter

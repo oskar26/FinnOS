@@ -73,7 +73,8 @@ Item {
 
         FinnIconButton {
             iconName: root.maximized ? "collapse" : "expand"
-            buttonSize: 20
+            // R8-7: Trefferfläche 20→26 — die Pill-Knöpfe waren zu klein
+            buttonSize: 26
             iconSize: 14
             radius: FinnTheme.radiusXs
             activeFocusOnTab: false
@@ -94,7 +95,7 @@ Item {
 
         FinnIconButton {
             iconName: "minimise"
-            buttonSize: 20
+            buttonSize: 26
             iconSize: 14
             radius: FinnTheme.radiusXs
             activeFocusOnTab: false
@@ -103,7 +104,8 @@ Item {
 
         FinnIconButton {
             iconName: "x"
-            buttonSize: 20
+            // R8-7: X war mit 20px schwer zu treffen
+            buttonSize: 26
             iconSize: 13
             radius: FinnTheme.radiusXs
             dangerHover: true

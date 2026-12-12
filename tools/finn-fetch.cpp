@@ -1991,17 +1991,22 @@ void drawMatrixRain(ScreenBuffer& buf, const Theme& th, const AnimParams& ap, co
     const int t = ap.isIdle ? (idleTick += 1) : ap.resolveFrame;
     float keep = 1.0f;
     float tailBoost = 0.0f;
+    // R8-1: Code-Regen ausschließlich im Hacker-Theme (th.custom) — in allen
+    // anderen Schemes bleibt er aus, egal was fetch.conf sagt (früher lief
+    // rainLevel>0 in jedem Theme und liess den Standard permanent regnen).
+    // Im Hacker-Theme steuert der Rain-Level weiterhin: 0=aus, 1=dezent, 2=stark.
+    if (!th.custom) return;
     if (cfg.rainLevel == 0) return;
     if (cfg.rainLevel == 1) keep = resolving ? 0.55f : 0.30f;
     if (cfg.rainLevel == 2) { keep = 1.0f; tailBoost = 4.0f; }
     for (int c = 0; c < buf.cols; ++c) {
         if (hash01(c, 9, 13) > keep) continue;
-        const float speed = (resolving ? 0.6f : 0.35f) + hash01(c, 0, 91) * (cfg.rainLevel == 2 ? 2.2f : 1.5f);
+        const float speed = (resolving ? 0.85f : 0.55f) + hash01(c, 0, 97) * (cfg.rainLevel == 2 ? 3.2f : 2.4f);
         const float phase = hash01(c, 1, 37) * float(buf.rows + 8);
         const float headF = std::fmod(phase + float(t) * speed, float(buf.rows + 12));
         const int head = static_cast<int>(headF) - 2;
         if (head < 0 || head >= buf.rows) continue;
-        const int tail = head - (3 + static_cast<int>(hash01(c, 2, 53) * 5.0f) + static_cast<int>(tailBoost));
+        const int tail = head - (3 + static_cast<int>(hash01(c, 2, 59) * 9.0f) + static_cast<int>(tailBoost));
         for (int r = std::max(0, tail); r <= std::min(buf.rows - 1, head); ++r) {
             Cell& cell = buf.at(r, c);
             if (cell.cp != U' ') continue; // nie ueber Inhalt schreiben
@@ -2015,7 +2020,7 @@ void drawMatrixRain(ScreenBuffer& buf, const Theme& th, const AnimParams& ap, co
             if (dimming < 1.0f) {
                 col = RGB{uint8_t(col.r * dimming), uint8_t(col.g * dimming), uint8_t(col.b * dimming)};
             }
-            const size_t gi = static_cast<size_t>(hash01(c, r * 7 + t, 71) * 17.99f);
+            const size_t gi = static_cast<size_t>(hash01(c, r * 11 + t, 113) * 17.99f);
             cell = Cell{kGlyphs[gi < 18 ? gi : 0], col, std::nullopt, a};
         }
     }
