@@ -16,6 +16,7 @@ CPP = ROOT / "apps/settings/settings_controller.cpp"
 HELPER = ROOT / "tools/finn-apple-wifi"
 JOIN_HELPER = ROOT / "tools/finn-wifi-join"
 WIFI_JOIN_PAGE = ROOT / "apps/settings/ui/WifiJoinPage.qml"
+SAVED_PAGE = ROOT / "apps/settings/ui/SavedWifiPage.qml"
 CATALOG = ROOT / "src/ui/i18n/tr.json"
 DE_CATALOG = ROOT / "src/ui/i18n/de.json"
 X86 = ROOT / "base/packages.x86_64"
@@ -482,11 +483,16 @@ class WlInstallUxTest(unittest.TestCase):
             "wifiSavedNetworks",
             "Saved networks",
             "Connects automatically",
-            "setWifiAutoconnect",
-            "forgetWifi",
             "savedPassword",
+            "ListView",
+            "SavedWifiPage",
         ):
             self.assertIn(needle, page)
+        self.assertIn("clip: true", page)
+        saved = read(SAVED_PAGE)
+        for needle in ("setWifiAutoconnect", "forgetWifi", "Connect automatically",
+                       "Forget this network"):
+            self.assertIn(needle, saved)
         controller = read(CPP)
         for needle in (
             "probeWifiSaved",
@@ -564,13 +570,39 @@ class WifiJoinTest(unittest.TestCase):
         self.assertIn("finn-wifi-join", read(TOOLS_CMAKE))
 
     def test_helper_joins_a_hidden_personal_network(self):
-        run = self.run_join("--ssid", "Test", "--security", "wpa", "--hidden",
+        run = self.run_join("--ssid", "Test", "--security", "wpa2-wpa3", "--hidden",
                             "--dry-run")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn("--ask device wifi connect Test hidden yes", run.stdout)
+        self.assertIn("connection add", run.stdout)
+        self.assertIn("wifi-sec.key-mgmt wpa-psk", run.stdout)
+        self.assertIn("802-11-wireless-security.pmf 2", run.stdout)
+        self.assertIn("wifi.hidden yes", run.stdout)
+        self.assertIn("--ask connection up id Test", run.stdout)
         # The password is read from stdin, never printed into the command.
         self.assertNotIn("--password", run.stdout)
         self.assertNotIn("password=", run.stdout.lower())
+
+    def test_helper_names_every_security_type(self):
+        run = self.run_join("--ssid", "Home", "--security", "wpa3", "--dry-run")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("wifi-sec.key-mgmt sae", run.stdout)
+        self.assertIn("802-11-wireless-security.pmf 3", run.stdout)
+
+        run = self.run_join("--ssid", "Cafe", "--security", "owe", "--dry-run")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("wifi-sec.key-mgmt owe", run.stdout)
+        self.assertNotIn("--ask", run.stdout)
+
+        run = self.run_join("--ssid", "Corp", "--security", "wpa3-eap",
+                            "--user", "alice", "--dry-run")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("wifi-sec.key-mgmt wpa-eap", run.stdout)
+        self.assertIn("802-11-wireless-security.pmf 3", run.stdout)
+
+    def test_legacy_security_name_still_joins(self):
+        run = self.run_join("--ssid", "Old", "--security", "wpa", "--dry-run")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("wifi-sec.key-mgmt wpa-psk", run.stdout)
 
     def test_helper_builds_the_enterprise_profile(self):
         cert = pathlib.Path("/etc/ssl/certs/ca-certificates.crt")
@@ -604,10 +636,14 @@ class WifiJoinTest(unittest.TestCase):
         self.assertNotIn("802-1x.phase2-auth", run.stdout)
 
     def test_helper_requires_pmf_for_wpa3(self):
+        run = self.run_join("--ssid", "Corp", "--security", "wpa3-eap",
+                            "--user", "alice", "--dry-run")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("802-11-wireless-security.pmf 3", run.stdout)
         run = self.run_join("--ssid", "Corp", "--security", "wpa-eap",
                             "--user", "alice", "--pmf", "required", "--dry-run")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn("802-11-wireless-security.pmf 2", run.stdout)
+        self.assertIn("802-11-wireless-security.pmf 3", run.stdout)
         self.assertEqual(self.run_join("--ssid", "Corp", "--security", "wpa-eap",
                                        "--user", "alice", "--pmf", "maybe",
                                        "--dry-run").returncode, 2)
@@ -638,7 +674,9 @@ class WifiJoinTest(unittest.TestCase):
         page = read(WIFI_JOIN_PAGE)
         for needle in ("Network name", "Hidden network", "User name",
                        "CA certificate", "Client certificate", "Private key",
-                       "Method", "WPA3 only", "joinWifi", "wifiJoinBusy"):
+                       "Method", "WPA2/WPA3", "WPA3", "Enhanced Open",
+                       "WPA2-Enterprise", "WPA3-Enterprise",
+                       "joinWifi", "wifiJoinBusy"):
             self.assertIn(needle, page)
         settings = read(QML)
         self.assertIn("WifiJoinPage {", settings)
@@ -655,7 +693,8 @@ class WifiJoinTest(unittest.TestCase):
             for key in ("Other network", "Network name", "Hidden network",
                         "User name", "CA certificate", "Enterprise",
                         "Client certificate", "Private key", "Method",
-                        "WPA3 only",
+                        "WPA2/WPA3", "WPA3", "Enhanced Open",
+                        "WPA2-Enterprise", "WPA3-Enterprise",
                         "Connected to %1.", "Could not join the network: %1",
                         "Enter the Wi-Fi password."):
                 self.assertIn(key, catalog, "%s: %r" % (path.name, key))

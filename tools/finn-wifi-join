@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: MIT
 # finn-wifi-join — join a Wi-Fi network that is not in the scan list.
 #
-#   sudo finn-wifi-join --ssid NAME --security open|wpa|wpa-eap \
+#   sudo finn-wifi-join --ssid NAME \
+#        --security open|owe|wpa2-wpa3|wpa3|wpa2-eap|wpa3-eap \
 #        [--user IDENTITY] [--eap peap|tls] [--ca /path/to/ca.pem] \
-#        [--client-cert FILE --client-key FILE] [--pmf required] [--hidden] [--dry-run]
+#        [--client-cert FILE --client-key FILE] [--hidden] [--dry-run]
 #
-# WPA and WPA-Enterprise read the password from stdin, so it never appears in
-# argv. The Settings page runs this through sudo, like the other network
-# commands. --dry-run prints the nmcli calls and changes nothing.
+# Personal and enterprise networks read the password from stdin, so it never
+# appears in argv. Personal networks get an explicit profile, so a hidden
+# WPA2/WPA3 or WPA3 SSID joins with the right key management instead of the
+# guess `device wifi connect` makes. The Settings page runs this through sudo,
+# like the other network commands. --dry-run prints the nmcli calls and
+# changes nothing.
 set -euo pipefail
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -16,29 +20,30 @@ die() { printf 'finn-wifi-join: error: %s\n' "$*" >&2; exit 2; }
 
 usage() {
     cat <<'EOF'
-Usage: finn-wifi-join --ssid NAME --security open|wpa|wpa-eap [options]
+Usage: finn-wifi-join --ssid NAME --security TYPE [options]
 
-Join a hidden WLAN or a WPA-Enterprise network (PEAP/MSCHAPv2).
+Join a hidden WLAN, a WPA2/WPA3 personal network or an enterprise network.
 The password is read from stdin.
 
   --ssid NAME       The network name (SSID). Required.
-  --security TYPE   open, wpa (WPA2/WPA3 personal) or wpa-eap. Default: wpa.
-  --user IDENTITY   The login name for wpa-eap. Required for wpa-eap.
+  --security TYPE   open, owe (Enhanced Open), wpa2-wpa3, wpa3,
+                    wpa2-eap or wpa3-eap. Default: wpa2-wpa3.
+  --user IDENTITY   The login name for an enterprise network. Required.
   --eap METHOD      peap (default, with a password) or tls (client
                     certificate and key, no password).
-  --ca FILE         CA certificate for wpa-eap. Optional; the system store is
-                    used when it is empty.
+  --ca FILE         CA certificate for an enterprise network. Optional;
+                    the system store is used when it is empty.
   --client-cert F   Client certificate for EAP-TLS.
   --client-key F    Private key for EAP-TLS (unencrypted).
-  --pmf MODE        optional (default), required or disabled. Use required
-                    for WPA3-Enterprise.
+  --pmf MODE        optional (default), required or disabled. WPA3 and
+                    WPA3-Enterprise always require protected frames.
   --hidden          The network does not broadcast its name.
   --dry-run         Print the nmcli commands, change nothing.
 EOF
 }
 
 ssid=""
-security="wpa"
+security="wpa2-wpa3"
 user=""
 ca=""
 eap="peap"
@@ -64,16 +69,24 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# `wpa` and `wpa-eap` stay accepted: the Settings page used those names before
+# the security types got their WPA names.
 case "$security" in
-    open|wpa|wpa-eap) ;;
-    *) die "--security must be open, wpa or wpa-eap" ;;
+    wpa) security="wpa2-wpa3" ;;
+    owe|open|wpa2-wpa3|wpa3|wpa2-eap|wpa3-eap|wpa-eap) ;;
+    *) die "--security must be open, owe, wpa2-wpa3, wpa3, wpa2-eap or wpa3-eap" ;;
 esac
 [ -n "$ssid" ] || die "--ssid is required"
-if [ "$security" = "wpa-eap" ] && [ -z "$user" ]; then
-    die "--user is required for wpa-eap"
-fi
+case "$security" in
+    wpa-eap|wpa2-eap) security="wpa-eap" ;;
+esac
 case "$eap" in peap|tls) ;; *) die "--eap must be peap or tls" ;; esac
 case "$pmf" in optional|required|disabled) ;; *) die "--pmf must be optional, required or disabled" ;; esac
+if [ "$security" = "wpa-eap" ] || [ "$security" = "wpa3-eap" ]; then
+    [ -n "$user" ] || die "--user is required for an enterprise network"
+fi
+# WPA3-Enterprise always demands protected management frames.
+[ "$security" = "wpa3-eap" ] && pmf="required"
 if [ "$eap" = "tls" ]; then
     [ -n "$client_cert" ] && [ -n "$client_key" ] \
         || die "--client-cert and --client-key are required for EAP-TLS"
@@ -107,16 +120,20 @@ run() {
     fi
 }
 
-if [ "$security" = "wpa-eap" ]; then
-    # A profile with this name is replaced: the page creates it again from the
-    # fields the user just filled in, so old secrets do not linger. The dry run
-    # prints the step too, so it shows the whole destructive surface.
+# A profile with this name is replaced: the page creates it again from the
+# fields the user just filled in, so old secrets do not linger. The dry run
+# prints the step too, so it shows the whole destructive surface.
+replace_profile() {
     if [ "$dry" = 1 ]; then
         printf '%q ' "$nmcli" connection delete id "$ssid"
         printf '\n'
     else
         "$nmcli" connection delete id "$ssid" >/dev/null 2>&1 || true
     fi
+}
+
+if [ "$security" = "wpa-eap" ] || [ "$security" = "wpa3-eap" ]; then
+    replace_profile
     # --ask lets nmcli read the 802-1x password from stdin and store it in the
     # profile, so the connection works at the next boot without an agent.
     if [ "$eap" = "tls" ]; then
@@ -125,16 +142,14 @@ if [ "$security" = "wpa-eap" ]; then
               802-1x.identity "$user"
               802-1x.client-cert "$client_cert" 802-1x.private-key "$client_key")
     else
-        # --ask lets nmcli read the 802-1x password from stdin and store it in
-        # the profile, so the connection works at the next boot without an agent.
         args=(--ask connection add type wifi con-name "$ssid" ifname "$iface" ssid "$ssid"
               wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2
               802-1x.identity "$user")
     fi
     [ -n "$ca" ] && args+=(802-1x.ca-cert "$ca")
-    # 2 = protected management frames required, the WPA3-Enterprise rule.
-    [ "$pmf" = "required" ] && args+=(802-11-wireless-security.pmf 2)
-    [ "$pmf" = "disabled" ] && args+=(802-11-wireless-security.pmf 0)
+    # 3 = protected management frames required (1 = disabled, 2 = optional).
+    [ "$pmf" = "required" ] && args+=(802-11-wireless-security.pmf 3)
+    [ "$pmf" = "disabled" ] && args+=(802-11-wireless-security.pmf 1)
     [ "$hidden" = 1 ] && args+=(wifi.hidden yes)
     run "$nmcli" "${args[@]}"
     run "$nmcli" --ask connection up id "$ssid"
@@ -143,7 +158,24 @@ elif [ "$security" = "open" ]; then
     [ "$hidden" = 1 ] && args+=(hidden yes)
     run "$nmcli" "${args[@]}"
 else
-    args=(--ask device wifi connect "$ssid")
-    [ "$hidden" = 1 ] && args+=(hidden yes)
+    # Enhanced Open needs no secret; WPA2/WPA3 and WPA3 read one from stdin.
+    case "$security" in
+        wpa2-wpa3) keymgmt="wpa-psk" ;;
+        wpa3) keymgmt="sae" ;;
+        owe) keymgmt="owe" ;;
+    esac
+    replace_profile
+    args=(connection add type wifi con-name "$ssid" ifname "$iface" ssid "$ssid"
+          wifi-sec.key-mgmt "$keymgmt")
+    [ "$security" != "owe" ] && args=(--ask "${args[@]}")
+    # WPA2/WPA3 accepts protected frames (2); WPA3 requires them (3).
+    [ "$security" = "wpa2-wpa3" ] && args+=(802-11-wireless-security.pmf 2)
+    [ "$security" = "wpa3" ] && args+=(802-11-wireless-security.pmf 3)
+    [ "$hidden" = 1 ] && args+=(wifi.hidden yes)
     run "$nmcli" "${args[@]}"
+    if [ "$security" = "owe" ]; then
+        run "$nmcli" connection up id "$ssid"
+    else
+        run "$nmcli" --ask connection up id "$ssid"
+    fi
 fi

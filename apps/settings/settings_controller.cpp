@@ -2095,22 +2095,25 @@ void SettingsController::clearWifiJoinMessage() {
     emit hardwareChanged();
 }
 
-// Hidden SSIDs and WPA-Enterprise are not offered by `device wifi connect`
-// alone, so a root-owned helper does the nmcli work. The password goes to the
-// helper through stdin, never through argv.
+// Hidden SSIDs and the WPA security types are not offered by `device wifi
+// connect` alone, so a root-owned helper does the nmcli work. The password
+// goes to the helper through stdin, never through argv.
 void SettingsController::joinWifi(const QString& ssid, const QString& password,
                                   const QString& security, const QString& username,
                                   const QString& caCertPath, bool hidden,
-                                  const QString& adminPassword,                                   const QString& eapMethod,
-                                  const QString& clientCert, const QString& clientKey,
-                                  bool requirePmf) {
+                                  const QString& adminPassword,
+                                  const QString& eapMethod,
+                                  const QString& clientCert, const QString& clientKey) {
     if (wifi_join_busy_) return;
     auto t = [](const char* text) {
         return QCoreApplication::translate("FinnOS", text);
     };
     const QString name = ssid.trimmed();
-    const bool eap = security == QLatin1String("wpa-eap");
+    const bool eap = security == QLatin1String("wpa-eap")
+                  || security == QLatin1String("wpa3-eap");
     const bool open = security == QLatin1String("open");
+    const bool owe = security == QLatin1String("owe");
+    const bool noPassword = open || owe;
     const bool tls = eap && eapMethod == QLatin1String("tls");
     const QString ca = caCertPath.trimmed();
     const QString cert = clientCert.trimmed();
@@ -2125,7 +2128,7 @@ void SettingsController::joinWifi(const QString& ssid, const QString& password,
         emit hardwareChanged();
         return;
     }
-    if (!open && !tls && password.isEmpty()) {
+    if (!noPassword && !tls && password.isEmpty()) {
         wifi_join_message_ = t("Enter the Wi-Fi password.");
         emit hardwareChanged();
         return;
@@ -2180,7 +2183,6 @@ void SettingsController::joinWifi(const QString& ssid, const QString& password,
                                                      : QStringLiteral("peap"));
     if (tls) args << QStringLiteral("--client-cert") << cert
                   << QStringLiteral("--client-key") << key;
-    if (eap && requirePmf) args << QStringLiteral("--pmf") << QStringLiteral("required");
     if (hidden) args << QStringLiteral("--hidden");
 
     wifi_join_ssid_ = name;
@@ -2198,7 +2200,7 @@ void SettingsController::joinWifi(const QString& ssid, const QString& password,
     }
     QByteArray stdin;
     if (sudo_password_required_) stdin.append(adminPassword.toUtf8()).append('\n');
-    if (!open && !tls) stdin.append(password.toUtf8()).append('\n');
+    if (!noPassword && !tls) stdin.append(password.toUtf8()).append('\n');
     wifi_join_process_.write(stdin);
     stdin.fill('\0');
     wifi_join_process_.closeWriteChannel();

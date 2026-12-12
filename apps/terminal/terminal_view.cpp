@@ -2,6 +2,8 @@
 // The VT model itself is finn::term::VtScreen (src/common/terminal_vt.hpp).
 
 #include "terminal_view.hpp"
+#include <QQuickWindow>
+#include <ui/qml/finn_qml_types.hpp>
 #include <FinnSDK/FinnSDK.hpp>
 
 #include <QClipboard>
@@ -1506,39 +1508,53 @@ QColor FinnTerminalView::resolveColor(const finn::term::VtColor& c, bool is_fg) 
 }
 
 void FinnTerminalView::paintSideRain(QPainter* p) {
+    // Echter Hacker-Regen: fallende Zeichen (Ziffern, Klammern, Symbole)
+    // mit hellem Kopf, Abdunkeln nach hinten und Flackern — wie der Regen
+    // im Fetch, nur an den Raendern und dezenter.
     const int s = std::clamp(scheme_, 0, schemeCount() - 1);
-    QColor base = gSchemes[s].normal[2]; // Grün wie Matrix, aber themen-getönt
-    base.setAlpha(56);
-    QColor head = QColor(gSchemes[s].normal[2]).lighter(150);
-    head.setAlpha(110);
+    const QColor base = gSchemes[s].normal[2];
+    const QColor head = QColor(gSchemes[s].normal[2]).lighter(150);
     const int gutter = 2 * cell_w_;
     const int rows = rows_;
-    auto hash = [](int a, int b) {
+    auto hash = [](int a, int b, int c = 0) {
         unsigned h = static_cast<unsigned>(a) * 374761393u
-                   + static_cast<unsigned>(b) * 668265263u;
+                   + static_cast<unsigned>(b) * 668265263u
+                   + static_cast<unsigned>(c) * 2246822519u;
         h = (h ^ (h >> 13u)) * 1274126177u;
         return static_cast<int>((h >> 8u) & 0x7fffffff);
     };
+    static constexpr char16_t kGlyphs[] = u"01<>[]{}#$%&*+=/\\;:_.^~abcdefghijklmnopqrstuvwxyz";
+    constexpr int kGlyphsN = static_cast<int>(sizeof(kGlyphs) / sizeof(char16_t)) - 1;
+
+    p->save();
+    p->setFont(font_);
     for (int side = 0; side < 2; ++side) {
         for (int gc = 0; gc < 2; ++gc) {
             const int col = side == 0 ? gc : cols_ + gc;
             const int speed = 1 + (hash(col, 7) % 3);
             const int span = rows + 10;
-            const int head = ((hash(col, 3) + rain_tick_ * speed) % span) - 4;
+            const int headPos = ((hash(col, 3) + rain_tick_ * speed) % span) - 4;
             const qreal x = side == 0
-                ? static_cast<qreal>(gc * cell_w_ + 2)
-                : static_cast<qreal>(width() - gutter + gc * cell_w_ + 2);
-            for (int i = 0; i < 7; ++i) {
-                const int row = head - i;
+                ? static_cast<qreal>(gc * cell_w_ + 1)
+                : static_cast<qreal>(width() - gutter + gc * cell_w_ + 1);
+            for (int i = 0; i < 10; ++i) {
+                const int row = headPos - i;
                 if (row < 0 || row >= rows) continue;
-                const int rel = head - row;
+                const int rel = headPos - row;
+                // Luecken: nicht jede Zelle ist gefuellt
+                if ((hash(col, row, 23) % 11) == 0) continue;
+                // Zeichen wechseln in Baenden (Flackern ohne Chaos)
+                const int gi = hash(col * 131 + row, rain_tick_ / 3, 17) % kGlyphsN;
                 QColor c = rel == 0 ? head : base;
-                c.setAlpha(rel == 0 ? 110 : std::max(12, 56 - rel * 8));
-                p->fillRect(QRectF(x, kPadY + row * cell_h_ + 1,
-                                   cell_w_ - 4, cell_h_ - 3), c);
+                c.setAlpha(rel == 0 ? 215 : std::max(36, 150 - rel * 17));
+                if ((rain_tick_ + row * 3) % 9 == 0) c.setAlpha(c.alpha() * 2 / 3);
+                p->setPen(c);
+                p->drawText(QRectF(x, kPadY + row * cell_h_, cell_w_, cell_h_),
+                            Qt::AlignCenter, QString(QChar(kGlyphs[gi])));
             }
         }
     }
+    p->restore();
 }
 
 void FinnTerminalView::paint(QPainter* p) {
@@ -1546,18 +1562,37 @@ void FinnTerminalView::paint(QPainter* p) {
     const QColor cursor_col = accent_;
     p->setFont(font_);
 
-    // The scheme paints its own canvas: dark schemes get a translucent wash
-    // of their background colour (so switching schemes is visible and the
-    // window tint no longer fights the palette), light schemes a nearly
-    // opaque bright canvas so dark text stays readable.
+    // The scheme paints its own canvas — über einem echten Frosted-Blur:
+    // das Wallpaper wird unscharf (gleiche Quelle wie FinnGlassPanel) und
+    // mit der Scheme-Farbe getönt. Nichts davon hängt am Compositor.
     {
         const int s = std::clamp(scheme_, 0, schemeCount() - 1);
-        QColor canvas = gSchemes[s].bg;
-        canvas.setAlpha(gSchemes[s].light ? 238 : 205);
-        // Abgerundet wie die Fenster-Ecken, damit die Canvas nicht über die
-        // Rundung des Fensters hinaus Paintet.
+        const bool light = gSchemes[s].light;
         QPainterPath rounded;
         rounded.addRoundedRect(QRectF(0, 0, width(), height()), 12, 12);
+
+        if (window()) {
+            const auto lp = finn::ui::qml::resolve_live_window_pos(window());
+            const QImage& blur =
+                finn::ui::qml::blurred_wallpaper_for_size(lp.output_size, !light);
+            if (!blur.isNull()) {
+                const QPointF scene_pt = mapToScene(QPointF(0, 0));
+                qreal sx = lp.window_pos.x() + scene_pt.x();
+                qreal sy = lp.window_pos.y() + scene_pt.y();
+                sx = std::clamp(sx, 0.0, std::max<qreal>(0.0, blur.width() - width()));
+                sy = std::clamp(sy, 0.0, std::max<qreal>(0.0, blur.height() - height()));
+                p->save();
+                p->setClipPath(rounded);
+                p->setRenderHint(QPainter::SmoothPixmapTransform, true);
+                p->drawImage(QRectF(0, 0, width(), height()), blur,
+                             QRectF(sx, sy, width(), height()));
+                p->restore();
+            }
+        }
+
+        QColor canvas = gSchemes[s].bg;
+        // Tint ueber dem Blur: dunkel leicht, hell dichter (Lesbarkeit).
+        canvas.setAlpha(light ? 214 : 150);
         p->fillPath(rounded, canvas);
     }
 

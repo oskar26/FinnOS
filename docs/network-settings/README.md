@@ -29,7 +29,9 @@ and test commands.
 | `13-network-services.png` | Network page with the captive-portal card, VPN and Proxy rows; fake connectivity `portal`, fake VPN profiles `Office` and `Work`. |
 | `14-vpn.png` | VPN page: a VPN and a connected WireGuard profile, with WireGuard import. |
 | `15-proxy.png` | Proxy page in manual mode with HTTP, HTTPS and bypass fields. |
-| `16-join-tls.png` | **Other network** with Enterprise → TLS: method PEAP/TLS, **WPA3 only**, user name, client certificate and private key, no password field. |
+| `16-join-tls.png` | 800×900 window: **Other network** with the security types **Open network**, **Enhanced Open**, **WPA2/WPA3**, **WPA3**, **WPA2-Enterprise** and **WPA3-Enterprise**; WPA3-Enterprise → TLS shows method PEAP/TLS, user name, client certificate and private key, no password field. |
+| `17-saved-networks.png` | 800×900 window: Wi-Fi page with seven saved profiles in a four-row list that scrolls on its own (scrollbar at the right edge). |
+| `18-saved-network.png` | 800×900 window: saved network **Home-Profile** with status, **Connect automatically** off and **Forget**. |
 
 The connected state in `09` comes from the fake `nmcli` active list, with a
 profile name that differs from its SSID. The addresses, DNS and MTU come from

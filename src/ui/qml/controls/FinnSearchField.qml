@@ -13,6 +13,8 @@ Item {
     property bool glassStyle: true
     property bool backdropBlur: false
     property bool showClear: true
+    property color textColor: FinnTheme.ink
+    property color placeholderColor: FinnTheme.dim
 
     signal accepted()
     signal textEdited(string text)
@@ -72,7 +74,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: root.placeholderText
-                color: FinnTheme.dim
+                color: root.placeholderColor
                 font.family: FinnTheme.fontFamily
                 font.pixelSize: root.fontSize
                 elide: Text.ElideRight
@@ -83,7 +85,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.right: parent.right
-                color: FinnTheme.ink
+                color: root.textColor
                 selectionColor: FinnTheme.accent
                 selectedTextColor: FinnTheme.fill
                 font.family: FinnTheme.fontFamily

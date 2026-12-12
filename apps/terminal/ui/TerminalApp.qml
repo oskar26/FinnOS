@@ -91,6 +91,18 @@ FinnApplicationWindow {
     // Panels liegen ÜBER dem Terminal: ihr "Blur" ist der Fond des
     // Terminals selbst (Scheme-Hintergrund, stark deckend), nicht das
     // Wallpaper — das Fenster steht ja ohnehin schon auf dem Desktop.
+    // Textfarben aus dem AKTIVEN Terminal-Schema (die Overlays liegen auf
+    // dem Terminal — FinnTheme.ink folgt dem System und kann dort dunkel
+    // auf dunkel sein).
+    readonly property color termInk: {
+        const it = activeTermItem()
+        if (!it) return FinnTheme.ink
+        const cols = it.schemeColors(it.colorScheme)
+        return cols.length === 8 ? cols[7] : FinnTheme.ink
+    }
+    readonly property color termDim: Qt.alpha(win.termInk, 0.6)
+    readonly property color termHair: Qt.alpha(win.termInk, 0.22)
+
     function termFrost(alpha) {
         const item = activeTermItem()
         const c = item ? item.schemeBackground(item.colorScheme) : "#16181D"
@@ -119,7 +131,7 @@ FinnApplicationWindow {
             { id: "open_url", label: qsTranslate("FinnOS", "Open URL"), icon: "arrow-right", enabled: win.termContextUrl.length > 0 },
             { separator: true },
             { id: "new_tab", label: qsTranslate("FinnOS", "New Tab"), icon: "plus", shortcut: "Ctrl+Shift+T" },
-            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Unsplit View") : qsTranslate("FinnOS", "Split View") },
+            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Split-Screen schließen") : qsTranslate("FinnOS", "Split-Screen öffnen") },
             { separator: true },
             { id: "clear", label: qsTranslate("FinnOS", "Clear Terminal") }
         ]
@@ -141,6 +153,7 @@ FinnApplicationWindow {
     // The overflow (three-dot) menu next to the window controls: the home of
     // whole-buffer actions that do not belong to a selection.
     function openOverflowMenu(anchorItem) {
+        console.log("FINNDBG openOverflowMenu anchor =", anchorItem)
         const item = termRepeater.itemAt(win.activeTabIndex)
         win.showContextMenuFor(anchorItem, -anchorItem.width + 4, anchorItem.height + 4, [
             { id: "copy_all", label: qsTranslate("FinnOS", "Copy All Output"), icon: "copy" },
@@ -152,7 +165,7 @@ FinnApplicationWindow {
             { id: "settings", label: qsTranslate("FinnOS", "Settings") },
             { separator: true },
             { id: "new_tab", label: qsTranslate("FinnOS", "New Tab"), icon: "plus", shortcut: "Ctrl+Shift+T" },
-            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Unsplit View") : qsTranslate("FinnOS", "Split View") },
+            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Split-Screen schließen") : qsTranslate("FinnOS", "Split-Screen öffnen") },
             { separator: true },
             { id: "clear", label: qsTranslate("FinnOS", "Clear Terminal") }
         ], function(act) {
@@ -249,7 +262,7 @@ FinnApplicationWindow {
     function openTabMenu(anchorItem, idx) {
         win.showContextMenuFor(anchorItem, 0, anchorItem.height + 4, [
             { id: "rename", label: qsTranslate("FinnOS", "Umbenennen") },
-            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Ansicht zusammenlegen") : qsTranslate("FinnOS", "In zwei Bereiche teilen") },
+            { id: "split", label: win.splitView ? qsTranslate("FinnOS", "Split-Screen schließen") : qsTranslate("FinnOS", "Split-Screen öffnen") },
             { separator: true },
             { id: "close", label: qsTranslate("FinnOS", "Tab schließen"), enabled: tabsModel.count > 1 },
             { id: "close_others", label: qsTranslate("FinnOS", "Andere Tabs schließen"), enabled: tabsModel.count > 1 }
@@ -313,10 +326,16 @@ FinnApplicationWindow {
             width: parent.width
             height: 40
 
-            Rectangle {
+            // Tab-Leiste: derselbe Frosted-Blur wie die Canvas darunter.
+            FinnSquircle {
                 anchors.fill: parent
-                color: FinnTheme.withAlpha(FinnTheme.ink, 0.12)
-                opacity: 0.25
+                radius: 0
+                topLeftRadius: 12
+                topRightRadius: 12
+                backdropBlur: true
+                color: win.termFrost(0.55)
+                borderColor: "transparent"
+                borderWidth: 0
             }
 
             Row {
@@ -687,7 +706,10 @@ FinnApplicationWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: win.openOverflowMenu(parent)
+                        onClicked: {
+                            console.log("FINNDBG dots clicked, parent =", parent, parent.width, parent.mapToItem(null, 0, 0))
+                            win.openOverflowMenu(parent)
+                        }
                     }
                 }
             }
@@ -698,6 +720,22 @@ FinnApplicationWindow {
                 anchors.bottom: parent.bottom
                 height: 1
                 color: FinnTheme.hair
+            }
+
+            // FINNDBG: Klick-Detektor unter der Leiste (sichtbar!)
+            MouseArea {
+                anchors.top: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 40
+                z: 99
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onPressed: function(mouse) {
+                    console.log("FINNDBG strip2 press", mouse.button, mouse.x, mouse.y)
+                }
+                onContainsMouseChanged: console.log("FINNDBG strip2 hover", containsMouse)
+                Rectangle { anchors.fill: parent; color: "#00FF00"; opacity: 0.25 }
             }
         }
 
@@ -736,6 +774,11 @@ FinnApplicationWindow {
                     foreground: FinnTheme.ink
                     accent: FinnTheme.accent
                     fontSize: win.termFontSize
+                    // Themenwechsel: das Banner (und sein Bild-Logo) folgt
+                    // sofort, indem der Fetch frisch rendert.
+                    onColorSchemeChanged: {
+                        if (index === win.activeTabIndex) win.refreshBanner(index)
+                    }
                     Component.onCompleted: startShell(TerminalDirectory)
                     onContextMenuRequested: function(mx, my) {
                         win.openTermContextMenu(this, mx, my)
@@ -783,14 +826,33 @@ FinnApplicationWindow {
                 MouseArea {
                     id: divMa
                     anchors.fill: parent
+                    anchors.margins: -7  // groessere Trefferflaeche: der
+                                         // SizeHor-Cursor bleibt beim Ziehen
                     hoverEnabled: true
                     cursorShape: Qt.SizeHorCursor
                     onPositionChanged: function(mouse) {
                         if (!pressed) return
                         const px = mapToItem(parent.parent, mouse.x, 0).x
                         win.splitRatio = Math.min(0.75, Math.max(0.3, px / parent.parent.width))
+                        dragLiveTimer.restart()
                     }
-                    onReleased: dragSettleTimer.restart()
+                    onReleased: {
+                        dragLiveTimer.stop()
+                        dragSettleTimer.restart()
+                    }
+                }
+
+                // Waehrend des Ziehens: Banner in beiden Panes im Takt frisch
+                // rendern, damit Layout und Logo mit der Breite mitgehen.
+                Timer {
+                    id: dragLiveTimer
+                    interval: 380
+                    repeat: true
+                    running: divMa.pressed
+                    onTriggered: {
+                        win.refreshBanner(win.splitLeft)
+                        if (win.splitPartner >= 0) win.refreshBanner(win.splitPartner)
+                    }
                 }
             }
 
@@ -880,6 +942,8 @@ FinnApplicationWindow {
             placeholderText: qsTranslate("FinnOS", "Suchen")
             glassStyle: false
             showClear: true
+            textColor: win.termInk
+            placeholderColor: win.termDim
             onTextEdited: function(txt) {
                 if (searchOverlay.targetItem) searchOverlay.targetItem.setSearchQuery(txt)
             }
@@ -911,7 +975,7 @@ FinnApplicationWindow {
             Text {
                 anchors.centerIn: parent
                 text: "Aa"
-                color: parent.caseOn ? "#5CAEFF" : FinnTheme.dim
+                color: parent.caseOn ? "#5CAEFF" : win.termDim
                 font.pixelSize: 11
                 font.weight: Font.Medium
             }
@@ -1014,8 +1078,8 @@ FinnApplicationWindow {
             width: Math.min(300, parent.width - 24)
             height: appearanceCol.implicitHeight + 32
             radius: FinnTheme.radiusLg
-            color: FinnTheme.tile
-            borderColor: FinnTheme.hair
+            color: win.termFrost(0.94)
+            borderColor: win.termHair
             borderWidth: 0.7
             shadow: true
             shadowAlpha: 44
@@ -1032,7 +1096,7 @@ FinnApplicationWindow {
 
                 Text {
                     text: qsTranslate("FinnOS", "Appearance")
-                    color: FinnTheme.ink
+                    color: win.termInk
                     font.family: FinnTheme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.Medium
@@ -1040,7 +1104,7 @@ FinnApplicationWindow {
 
                 Text {
                     text: qsTranslate("FinnOS", "Colour Scheme")
-                    color: FinnTheme.dim
+                    color: win.termDim
                     font.family: FinnTheme.fontFamily
                     font.pixelSize: 11
                 }
@@ -1071,7 +1135,7 @@ FinnApplicationWindow {
                             const item = termRepeater.itemAt(win.activeTabIndex)
                             return item ? item.schemeNames()[item.colorScheme] : ""
                         }
-                        color: FinnTheme.dim
+                        color: win.termDim
                         font.family: FinnTheme.fontFamily
                         font.pixelSize: 11
                         anchors.verticalCenter: parent.verticalCenter
@@ -1089,7 +1153,7 @@ FinnApplicationWindow {
                         radius: FinnTheme.radiusSm
                         color: win.schemeListOpen ? FinnTheme.withAlpha("#5CAEFF", 0.14) : FinnTheme.withAlpha("#FFFFFF", 0.05)
                         border.width: 1
-                        border.color: win.schemeListOpen ? "#5CAEFF" : FinnTheme.hair
+                        border.color: win.schemeListOpen ? "#5CAEFF" : win.termHair
 
                         Row {
                             anchors.left: parent.left
@@ -1116,7 +1180,7 @@ FinnApplicationWindow {
                                     const item = termRepeater.itemAt(win.activeTabIndex)
                                     return item ? item.schemeNames()[item.colorScheme] : ""
                                 }
-                                color: FinnTheme.ink
+                                color: win.termInk
                                 font.family: FinnTheme.fontFamily
                                 font.pixelSize: 12
                             }
@@ -1127,7 +1191,7 @@ FinnApplicationWindow {
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: win.schemeListOpen ? "\u25B4" : "\u25BE"
-                            color: FinnTheme.dim
+                            color: win.termDim
                             font.pixelSize: 11
                         }
 
@@ -1188,7 +1252,7 @@ FinnApplicationWindow {
                                 Text {
                                     leftPadding: 5
                                     text: modelData
-                                    color: schemeRowSel ? "#5CAEFF" : FinnTheme.ink
+                                    color: schemeRowSel ? "#5CAEFF" : win.termInk
                                     font.family: FinnTheme.fontFamily
                                     font.pixelSize: 12
                                 }
@@ -1212,7 +1276,7 @@ FinnApplicationWindow {
                 Text {
                     width: parent.width
                     text: qsTranslate("FinnOS", "Font size: use A- / A+ in the tab bar or Ctrl+scroll in the terminal.")
-                    color: FinnTheme.dim
+                    color: win.termDim
                     font.family: FinnTheme.fontFamily
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
@@ -1296,7 +1360,7 @@ FinnApplicationWindow {
                         }
                         Text {
                             text: qsTranslate("FinnOS", "Terminal-Einstellungen")
-                            color: FinnTheme.ink
+                            color: win.termInk
                             font.family: FinnTheme.fontFamily
                             font.pixelSize: 16
                             font.weight: Font.DemiBold
@@ -1309,10 +1373,10 @@ FinnApplicationWindow {
                     // ---------- Darstellung ----------
                     Row {
                         spacing: 7
-                        FinnIcon { name: "swatch-book"; size: 13; tint: FinnTheme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        FinnIcon { name: "swatch-book"; size: 13; tint: win.termDim; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: qsTranslate("FinnOS", "Darstellung")
-                            color: FinnTheme.dim
+                            color: win.termDim
                             font.family: FinnTheme.fontFamily
                             font.pixelSize: 11
                             font.letterSpacing: 0.6
@@ -1321,6 +1385,9 @@ FinnApplicationWindow {
                     }
 
  FinnSettingRow {
+     titleColor: win.termInk
+     subtitleColor: win.termDim
+     iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Theme")
                         iconName: "swatch-book"
@@ -1337,6 +1404,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Schriftgröße")
                         iconName: "zoom-in"
@@ -1349,7 +1419,7 @@ FinnApplicationWindow {
                                     const it = termRepeater.itemAt(win.activeTabIndex)
                                     return it ? (it.fontSize + " px") : "–"
                                 }
-                                color: FinnTheme.ink
+                                color: win.termInk
                                 font.family: FinnTheme.fontFamily
                                 font.pixelSize: 12
                                 width: 42
@@ -1361,6 +1431,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Cursor blinken")
                         iconName: "mouse"
@@ -1375,10 +1448,10 @@ FinnApplicationWindow {
                     // ---------- Verhalten ----------
                     Row {
                         spacing: 7
-                        FinnIcon { name: "sliders"; size: 13; tint: FinnTheme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        FinnIcon { name: "sliders"; size: 13; tint: win.termDim; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: qsTranslate("FinnOS", "Verhalten")
-                            color: FinnTheme.dim
+                            color: win.termDim
                             font.family: FinnTheme.fontFamily
                             font.pixelSize: 11
                             font.letterSpacing: 0.6
@@ -1387,6 +1460,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Copy bei Auswahl")
                         iconName: "copy"
@@ -1397,6 +1473,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Warnung bei mehrzeiligem Einfügen")
                         iconName: "shield"
@@ -1407,6 +1486,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Scrollback-Zeilen")
                         iconName: "list"
@@ -1425,7 +1507,7 @@ FinnApplicationWindow {
                                     return 1
                                 }
                                 text: steps[idx].toLocaleString()
-                                color: FinnTheme.ink
+                                color: win.termInk
                                 font.family: FinnTheme.fontFamily
                                 font.pixelSize: 12
                                 width: 56
@@ -1442,10 +1524,10 @@ FinnApplicationWindow {
                     // ---------- Fetch-Banner ----------
                     Row {
                         spacing: 7
-                        FinnIcon { name: "terminal-square"; size: 13; tint: FinnTheme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        FinnIcon { name: "terminal-square"; size: 13; tint: win.termDim; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: qsTranslate("FinnOS", "Fetch-Banner")
-                            color: FinnTheme.dim
+                            color: win.termDim
                             font.family: FinnTheme.fontFamily
                             font.pixelSize: 11
                             font.letterSpacing: 0.6
@@ -1454,6 +1536,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Banner automatisch beim Öffnen")
                         iconName: "play"
@@ -1464,6 +1549,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Fetch-Regen")
                         iconName: "code-01"
@@ -1487,7 +1575,7 @@ FinnApplicationWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         text: parent.modelData
-                                        color: parent.rainSel ? "#F4FAFF" : FinnTheme.dim
+                                        color: parent.rainSel ? "#F4FAFF" : win.termDim
                                         font.family: FinnTheme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: parent.rainSel ? Font.DemiBold : Font.Normal
@@ -1507,10 +1595,10 @@ FinnApplicationWindow {
                     // ---------- Sync (Reddit-Feature: Broadcast-Input) ----------
                     Row {
                         spacing: 7
-                        FinnIcon { name: "layers"; size: 13; tint: FinnTheme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        FinnIcon { name: "layers"; size: 13; tint: win.termDim; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: qsTranslate("FinnOS", "Split-Sync")
-                            color: FinnTheme.dim
+                            color: win.termDim
                             font.family: FinnTheme.fontFamily
                             font.pixelSize: 11
                             font.letterSpacing: 0.6
@@ -1519,6 +1607,9 @@ FinnApplicationWindow {
                     }
 
                     FinnSettingRow {
+                        titleColor: win.termInk
+                        subtitleColor: win.termDim
+                        iconTint: win.termDim
                         width: parent.width
                         title: qsTranslate("FinnOS", "Eingabe in beide Panes (Broadcast)")
                         subtitle: qsTranslate("FinnOS", "Getipptes landet gleichzeitig links und rechts")
@@ -1532,7 +1623,7 @@ FinnApplicationWindow {
                     Text {
                         width: parent.width
                         text: "Ctrl+Shift+C/V · Ctrl+Shift+F Suche · Ctrl+Shift+B Broadcast · Ctrl+Scroll Schriftgröße"
-                        color: FinnTheme.dim
+                        color: win.termDim
                         font.family: FinnTheme.fontFamily
                         font.pixelSize: 10
                         wrapMode: Text.WordWrap
@@ -1577,7 +1668,7 @@ FinnApplicationWindow {
             width: Math.min(380, parent.width - 40)
             height: pasteCol.implicitHeight + 40
             radius: FinnTheme.radiusLg
-            color: FinnTheme.tile
+            color: win.termFrost(0.94)
             borderColor: FinnTheme.hair
             borderWidth: 0.7
             shadow: true
@@ -1679,7 +1770,7 @@ FinnApplicationWindow {
             width: Math.min(390, parent.width - 40)
             height: confirmCol.implicitHeight + 40
             radius: FinnTheme.radiusLg
-            color: FinnTheme.tile
+            color: win.termFrost(0.94)
             borderColor: FinnTheme.hair
             borderWidth: 0.7
             shadow: true

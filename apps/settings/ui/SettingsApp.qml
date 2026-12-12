@@ -25,6 +25,8 @@ FinnApplicationWindow {
             return qsTranslate("FinnOS", "Network")
         }
         if (activeNavId === "wifi" && wifiShowJoin) return qsTranslate("FinnOS", "Other Network")
+        if (activeNavId === "wifi" && wifiShowSaved)
+            return wifiSavedName.length > 0 ? wifiSavedName : qsTranslate("FinnOS", "Saved network")
         if (activeNavId === "compat") return qsTranslate("FinnOS", "Compatibility")
         const key = activeNavId === "keyboard" ? "language" : activeNavId === "privacy" ? "general" : activeNavId
         for (const entry of navItems)
@@ -33,7 +35,7 @@ FinnApplicationWindow {
     }
     headerActions: [
         FinnButton {
-            visible: win.activeNavId === "wifi" && !win.wifiShowJoin
+            visible: win.activeNavId === "wifi" && !win.wifiShowJoin && !win.wifiShowSaved
             text: qsTranslate("FinnOS", "Scan")
             enabled: SettingsCtrl.wifiAvailable && SettingsCtrl.wifiEnabled
             onClicked: SettingsCtrl.scanWifi()
@@ -47,7 +49,7 @@ FinnApplicationWindow {
         FinnButton {
             visible: (win.activeNavId === "network" && (win.networkShowAppleWifi || win.networkShowAdvanced
                                                         || win.networkShowVpn || win.networkShowProxy))
-                     || (win.activeNavId === "wifi" && win.wifiShowJoin)
+                     || (win.activeNavId === "wifi" && (win.wifiShowJoin || win.wifiShowSaved))
             text: qsTranslate("FinnOS", "Back")
             onClicked: {
                 win.networkShowAppleWifi = false
@@ -55,6 +57,7 @@ FinnApplicationWindow {
                 win.networkShowVpn = false
                 win.networkShowProxy = false
                 win.wifiShowJoin = false
+                win.wifiShowSaved = false
                 mainFlick.contentY = 0
             }
         },
@@ -71,6 +74,8 @@ FinnApplicationWindow {
     property bool networkShowVpn: false
     property bool networkShowProxy: false
     property bool wifiShowJoin: false
+    property bool wifiShowSaved: false
+    property string wifiSavedName: ""
     activeNavId: (InitialPage && InitialPage.length > 0 && InitialPage !== "updates") ? InitialPage : "about"
     mobileDetailOpen: InitialPage && InitialPage.length > 0 && InitialPage !== "about"
 
@@ -91,6 +96,7 @@ FinnApplicationWindow {
         win.networkShowVpn = false
         win.networkShowProxy = false
         win.wifiShowJoin = false
+        win.wifiShowSaved = false
         mainFlick.contentY = 0
     }
 
@@ -163,7 +169,11 @@ FinnApplicationWindow {
                 if (win.activeNavId === "power") return powerCol.implicitHeight
                 if (win.activeNavId === "appearance") return appearanceCol.implicitHeight
                 if (win.activeNavId === "displays") return displaysCol.implicitHeight
-                if (win.activeNavId === "wifi") return wifiCol.implicitHeight
+                if (win.activeNavId === "wifi") {
+                    if (win.wifiShowJoin) return wifiJoinPage.implicitHeight
+                    if (win.wifiShowSaved) return savedWifiPage.implicitHeight
+                    return wifiCol.implicitHeight
+                }
                 if (win.activeNavId === "network") {
                     if (win.networkShowAdvanced) return networkDetailsPage.implicitHeight
                     if (win.networkShowAppleWifi) return appleWifiPage.implicitHeight
@@ -1983,7 +1993,7 @@ FinnApplicationWindow {
             // ================================================================
             Column {
                 id: wifiCol
-                visible: win.activeNavId === "wifi" && !win.wifiShowJoin
+                visible: win.activeNavId === "wifi" && !win.wifiShowJoin && !win.wifiShowSaved
                 x: win.pageInset
                 width: parent.width - 2 * win.pageInset
                 spacing: 12
@@ -2024,7 +2034,7 @@ FinnApplicationWindow {
                     SettingsRow {
                         visible: SettingsCtrl.wifiAvailable && SettingsCtrl.wifiEnabled
                         title: qsTranslate("FinnOS", "Other network")
-                        subtitle: qsTranslate("FinnOS", "Hidden or enterprise network")
+                        subtitle: qsTranslate("FinnOS", "Hidden, WPA2/WPA3 or enterprise network")
                         showDivider: false
 
                         FinnButton {
@@ -2032,6 +2042,7 @@ FinnApplicationWindow {
                             implicitHeight: 26
                             onClicked: {
                                 win.wifiShowJoin = true
+                                win.wifiShowSaved = false
                                 mainFlick.contentY = 0
                             }
                         }
@@ -2228,39 +2239,55 @@ FinnApplicationWindow {
                         }
                     }
 
-                    Repeater {
-                        model: SettingsCtrl.wifiSavedNetworks
-                        delegate: SettingsRow {
+                    // The list has a fixed height and scrolls on its own;
+                    // the page around it still scrolls, so a long list never
+                    // pushes the Wi-Fi switch out of reach.
+                    Item {
+                        width: parent.width
+                        height: savedList.height
+
+                        ListView {
+                            id: savedList
                             width: parent.width
-                            title: modelData.name
-                            subtitle: modelData.active
-                                      ? qsTranslate("FinnOS", "Connected")
-                                      : (modelData.autoconnect
-                                         ? qsTranslate("FinnOS", "Connects automatically")
-                                         : qsTranslate("FinnOS", "Manual"))
-                            showDivider: index < SettingsCtrl.wifiSavedNetworks.length - 1
+                            height: Math.min(contentHeight, 4 * 52)
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            interactive: contentHeight > height
+                            model: SettingsCtrl.wifiSavedNetworks
 
-                            Row {
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 10
-
-                                FinnToggle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    checked: modelData.autoconnect
-                                    enabled: !SettingsCtrl.wifiSavedBusy
-                                    onToggled: (v) => SettingsCtrl.setWifiAutoconnect(modelData.name, v, wifiCol.savedPassword)
-                                    Accessible.role: Accessible.CheckBox
-                                    Accessible.name: modelData.name
-                                    Accessible.checked: checked
-                                }
+                            delegate: SettingsRow {
+                                width: ListView.view.width
+                                title: modelData.name
+                                subtitle: modelData.active
+                                          ? qsTranslate("FinnOS", "Connected")
+                                          : (modelData.autoconnect
+                                             ? qsTranslate("FinnOS", "Connects automatically")
+                                             : qsTranslate("FinnOS", "Manual"))
+                                showDivider: index < SettingsCtrl.wifiSavedNetworks.length - 1
 
                                 FinnButton {
-                                    text: qsTranslate("FinnOS", "Forget")
+                                    text: qsTranslate("FinnOS", "Open")
                                     implicitHeight: 24
-                                    enabled: !SettingsCtrl.wifiSavedBusy
-                                    onClicked: SettingsCtrl.forgetWifi(modelData.name, wifiCol.savedPassword)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    onClicked: {
+                                        win.wifiSavedName = modelData.name
+                                        win.wifiShowJoin = false
+                                        win.wifiShowSaved = true
+                                        mainFlick.contentY = 0
+                                    }
                                 }
                             }
+                        }
+
+                        Rectangle {
+                            visible: savedList.contentHeight > savedList.height
+                            x: parent.width - 5
+                            y: savedList.visibleArea.yPosition * savedList.height
+                            width: 3
+                            height: Math.max(24, savedList.visibleArea.heightRatio * savedList.height)
+                            radius: 1.5
+                            color: FinnTheme.mute
+                            opacity: 0.45
                         }
                     }
                 }
@@ -2271,6 +2298,18 @@ FinnApplicationWindow {
                 visible: win.activeNavId === "wifi" && win.wifiShowJoin
                 x: win.pageInset
                 width: parent.width - 2 * win.pageInset
+            }
+
+            SavedWifiPage {
+                id: savedWifiPage
+                visible: win.activeNavId === "wifi" && win.wifiShowSaved
+                x: win.pageInset
+                width: parent.width - 2 * win.pageInset
+                networkName: win.wifiSavedName
+                onClosed: {
+                    win.wifiShowSaved = false
+                    mainFlick.contentY = 0
+                }
             }
 
             // ================================================================

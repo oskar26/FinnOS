@@ -1,21 +1,37 @@
 import QtQuick
 import FinnUI 1.0
 
-// Join a network the scan list cannot show: a hidden SSID, or a
-// WPA-Enterprise network that needs a user name and a CA certificate.
-// The password goes to the helper through stdin; the page never builds a
-// command line from it.
+// Join a network the scan list cannot show: a hidden SSID, a WPA2/WPA3
+// personal network or an enterprise network that needs a user name and a
+// certificate. The security types carry their WPA names, the way the scan
+// list and other systems show them. The password goes to the helper through
+// stdin; the page never builds a command line from it.
 Column {
     id: root
 
     width: parent ? parent.width : 540
     spacing: 12
 
-    property string security: "wpa"
+    property string security: "wpa2-wpa3"
     property string eapMethod: "peap"
     readonly property bool open: security === "open"
-    readonly property bool eap: security === "wpa-eap"
+    readonly property bool owe: security === "owe"
+    readonly property bool noPassword: open || owe
+    readonly property bool eap: security === "wpa2-eap" || security === "wpa3-eap"
     readonly property bool tls: eap && eapMethod === "tls"
+    readonly property string securityHint: {
+        if (security === "open")
+            return qsTranslate("FinnOS", "No password. The traffic is not encrypted.")
+        if (security === "owe")
+            return qsTranslate("FinnOS", "No password. The traffic is encrypted with OWE.")
+        if (security === "wpa3")
+            return qsTranslate("FinnOS", "A password. Only WPA3 devices can join.")
+        if (security === "wpa2-eap")
+            return qsTranslate("FinnOS", "User name and password or certificate. Often with a CA certificate.")
+        if (security === "wpa3-eap")
+            return qsTranslate("FinnOS", "User name and password or certificate. Protected management frames are required.")
+        return qsTranslate("FinnOS", "A password. Works with WPA2 and WPA3 devices.")
+    }
 
     function reset() {
         ssidInput.text = ""
@@ -25,9 +41,8 @@ Column {
         certInput.text = ""
         keyInput.text = ""
         hiddenToggle.checked = false
-        wpa3Toggle.checked = false
         adminInput.text = ""
-        security = "wpa"
+        security = "wpa2-wpa3"
         eapMethod = "peap"
     }
 
@@ -53,33 +68,6 @@ Column {
         }
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Security")
-
-            Row {
-                spacing: 6
-
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Open network")
-                    checked: root.open
-                    implicitHeight: 26
-                    onClicked: root.security = "open"
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Password")
-                    checked: root.security === "wpa"
-                    implicitHeight: 26
-                    onClicked: root.security = "wpa"
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Enterprise")
-                    checked: root.eap
-                    implicitHeight: 26
-                    onClicked: root.security = "wpa-eap"
-                }
-            }
-        }
-
-        SettingsRow {
             title: qsTranslate("FinnOS", "Hidden network")
             subtitle: qsTranslate("FinnOS", "The network does not broadcast its name.")
             showDivider: false
@@ -95,8 +83,79 @@ Column {
     }
 
     SettingsSection {
+        title: qsTranslate("FinnOS", "Security")
+
+        Item {
+            width: parent.width
+            implicitHeight: securityColumn.implicitHeight + 24
+            height: implicitHeight
+
+            Column {
+                id: securityColumn
+                x: 14
+                y: 12
+                width: parent.width - 28
+                spacing: 8
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "Open network")
+                        checked: root.open
+                        implicitHeight: 26
+                        onClicked: root.security = "open"
+                    }
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "Enhanced Open")
+                        checked: root.owe
+                        implicitHeight: 26
+                        onClicked: root.security = "owe"
+                    }
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "WPA2/WPA3")
+                        checked: root.security === "wpa2-wpa3"
+                        implicitHeight: 26
+                        onClicked: root.security = "wpa2-wpa3"
+                    }
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "WPA3")
+                        checked: root.security === "wpa3"
+                        implicitHeight: 26
+                        onClicked: root.security = "wpa3"
+                    }
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "WPA2-Enterprise")
+                        checked: root.security === "wpa2-eap"
+                        implicitHeight: 26
+                        onClicked: root.security = "wpa2-eap"
+                    }
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "WPA3-Enterprise")
+                        checked: root.security === "wpa3-eap"
+                        implicitHeight: 26
+                        onClicked: root.security = "wpa3-eap"
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: root.securityHint
+                    wrapMode: Text.Wrap
+                    color: FinnTheme.dim
+                    font.family: FinnTheme.fontFamily
+                    font.pixelSize: 11
+                    lineHeight: 15
+                    lineHeightMode: Text.FixedHeight
+                }
+            }
+        }
+    }
+
+    SettingsSection {
         title: qsTranslate("FinnOS", "Login")
-        visible: !root.open
+        visible: !root.noPassword
 
         SettingsRow {
             visible: root.eap
@@ -117,15 +176,6 @@ Column {
                     implicitHeight: 26
                     onClicked: root.eapMethod = "tls"
                 }
-            }
-        }
-
-        SettingsRow {
-            visible: root.eap
-            title: qsTranslate("FinnOS", "WPA3 only")
-            subtitle: qsTranslate("FinnOS", "Requires protected management frames.")
-            FinnToggle {
-                id: wpa3Toggle
             }
         }
 
@@ -222,7 +272,7 @@ Column {
             implicitHeight: 26
             enabled: ssidInput.text.length > 0
                      && !SettingsCtrl.wifiJoinBusy
-                     && (root.open || root.tls || passwordInput.text.length > 0)
+                     && (root.noPassword || root.tls || passwordInput.text.length > 0)
                      && (!root.eap || userInput.text.length > 0)
                      && (!root.tls || (certInput.text.length > 0 && keyInput.text.length > 0))
                      && (!SettingsCtrl.sudoPasswordRequired || adminInput.text.length > 0)
@@ -230,8 +280,7 @@ Column {
                                              root.security, userInput.text,
                                              caInput.text, hiddenToggle.checked,
                                              adminInput.text, root.eapMethod,
-                                             certInput.text, keyInput.text,
-                                             wpa3Toggle.checked)
+                                             certInput.text, keyInput.text)
         }
     }
 }

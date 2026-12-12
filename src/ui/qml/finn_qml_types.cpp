@@ -132,6 +132,8 @@ void box_blur_vertical(const QRgb* src, QRgb* dst, int w, int h, int r) {
     }
 }
 
+}  // anonymous namespace
+
 const QImage& blurred_wallpaper_for_size(const QSize& screen_size, bool dark_mode) {
     const bool dim = dark_mode && FinnThemeManager::instance().dimWallpaperInDarkMode();
     static QString cached_path;
@@ -197,12 +199,7 @@ const QImage& blurred_wallpaper_for_size(const QSize& screen_size, bool dark_mod
 
 // Resolve a floating Wayland window's live desktop coordinates & output size
 // from /run/finn/state/windows.tsv so real-time sidebar blur tracks window moves.
-struct LiveWindowDesktopPos {
-    QSize output_size{1280, 800};
-    QPointF window_pos{0.0, 0.0};
-    bool found = false;
-};
-
+// (Struktur + Deklaration leben jetzt in finn_qml_types.hpp.)
 LiveWindowDesktopPos resolve_live_window_pos(const QQuickWindow* win) {
     LiveWindowDesktopPos out;
     if (!win) return out;
@@ -252,6 +249,9 @@ LiveWindowDesktopPos resolve_live_window_pos(const QQuickWindow* win) {
     cache_clock.restart();
     return out;
 }
+
+namespace {
+
 
 QPainterPath make_squircle_or_capsule_path(const QRectF& r, qreal rad) {
     const qreal max_r = std::min(r.width(), r.height()) * 0.5;

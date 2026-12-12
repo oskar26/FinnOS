@@ -441,8 +441,7 @@ public:
                               const QString& adminPassword = QString(),
                               const QString& eapMethod = QStringLiteral("peap"),
                               const QString& clientCert = QString(),
-                              const QString& clientKey = QString(),
-                              bool requirePmf = false);
+                              const QString& clientKey = QString());
     Q_INVOKABLE void clearWifiJoinMessage();
     Q_INVOKABLE void refreshVpn();
     Q_INVOKABLE void vpnConnect(const QString& name, const QString& adminPassword = QString());

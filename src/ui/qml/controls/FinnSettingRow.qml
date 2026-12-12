@@ -14,6 +14,11 @@ Item {
     property bool isFirst: true
     property bool isLast: true
     property bool tvMode: false
+    // Farb-Overrides fuer Kontexte auf eigenem Hintergrund (z. B. Terminal):
+    // ungesetzt gelten die Systemfarben.
+    property color titleColor: FinnTheme.ink
+    property color subtitleColor: FinnTheme.mute
+    property color iconTint: FinnTheme.dim
     default property alias trailingData: trailingSlot.data
 
     implicitHeight: subtitle.length > 0 ? (tvMode ? 64 : 44) : (tvMode ? 48 : 32)
@@ -40,7 +45,7 @@ Item {
             visible: root.iconName.length > 0
             name: root.iconName
             size: root.tvMode ? 20 : 15
-            tint: FinnTheme.dim
+            tint: root.iconTint
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -63,7 +68,7 @@ Item {
 
             Text {
                 text: root.title
-                color: FinnTheme.ink
+                color: root.titleColor
                 font.family: FinnTheme.fontFamily
                 font.pixelSize: root.tvMode ? 18 : 12
                 font.weight: Font.Normal
@@ -74,7 +79,7 @@ Item {
             Text {
                 visible: root.subtitle.length > 0
                 text: root.subtitle
-                color: FinnTheme.mute
+                color: root.subtitleColor
                 font.family: FinnTheme.fontFamily
                 font.pixelSize: root.tvMode ? 14 : 11
                 font.weight: Font.Normal

@@ -25,6 +25,17 @@ class QQmlEngine;
 
 namespace finn::ui::qml {
 
+// Gemeinsamer Wallpaper-Frost: unscharfes Wallpaper + live Fensterposition
+// (gleiche Quelle wie FinnSquircle). Terminal-Canvas nutzt das fuer den
+// Frosted-Blur-Hintergrund.
+struct LiveWindowDesktopPos {
+    QSize output_size{1280, 800};
+    QPointF window_pos{0.0, 0.0};
+    bool found = false;
+};
+const QImage& blurred_wallpaper_for_size(const QSize& screen_size, bool dark_mode);
+LiveWindowDesktopPos resolve_live_window_pos(const QQuickWindow* win);
+
 class FinnThemeBridge final : public QObject {
     Q_OBJECT
 

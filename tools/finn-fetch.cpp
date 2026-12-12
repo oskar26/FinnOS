@@ -1367,15 +1367,29 @@ static std::vector<unsigned char> renderLogoBitmap(int W, int H, const Config& c
                 }
             }
             r *= 0.25f; g *= 0.25f; b *= 0.25f; a *= 0.25f;
-            // Ueber den Terminalhintergrund legen: Bild wird opak ausgeliefert
-            r = a * r + (1.0f - a) * float(termBg.r);
-            g = a * g + (1.0f - a) * float(termBg.g);
-            b = a * b + (1.0f - a) * float(termBg.b);
+            // Die Kantenfarbe war gegen termBg vorgemischt (evalLogo mischt
+            // innen). Fuer echtes Alpha im Bild zurueckrechnen, damit das
+            // Terminal den Hintergrund durchscheinen laesst — kein schwarzer
+            // Kasten mehr um die Formen.
+            if (a > 0.004f) {
+                r = (r - (1.0f - a) * float(termBg.r)) / a;
+                g = (g - (1.0f - a) * float(termBg.g)) / a;
+                b = (b - (1.0f - a) * float(termBg.b)) / a;
+            }
+            // Pixeliger Overlay-Dissolve zur oberen Kante: hash-basierte
+            // Ausloeschung, die nach oben dichter wird.
+            const float edge = float(H) * 0.20f;
+            if (y < edge) {
+                const float t = 1.0f - float(y) / edge;  // 1 ganz oben
+                const unsigned h = static_cast<unsigned>(hash01(x, y, 991) * 65535.0f);
+                if ((h % 1000u) < static_cast<unsigned>(t * t * 940.0f)) a = 0.0f;
+                else a *= 1.0f - t * 0.25f;
+            }
             unsigned char* dst = &px[(static_cast<size_t>(y) * static_cast<size_t>(W) + static_cast<size_t>(x)) * 4u];
             dst[0] = static_cast<unsigned char>(std::clamp(r, 0.0f, 255.0f));
             dst[1] = static_cast<unsigned char>(std::clamp(g, 0.0f, 255.0f));
             dst[2] = static_cast<unsigned char>(std::clamp(b, 0.0f, 255.0f));
-            dst[3] = 255;
+            dst[3] = static_cast<unsigned char>(std::clamp(a, 0.0f, 1.0f) * 255.0f);
         }
     }
     return px;
@@ -2420,6 +2434,12 @@ int main(int argc, char** argv) {
         kittyOk = kitty.ack && kitty.cellW > 0 && kitty.cellH > 0;
         if (!kittyOk) cfg.logoImage = false;
         gKittyActive = kittyOk;
+    }
+    // Frischer Start: alte Logo-Platzierungen und Bilder wegwerfen und den
+    // Schirm raemen — dann landet das Banner nie ueber dem alten.
+    if (tty) {
+        writeAll("\x1b_Ga=d,A=1,q=2\x1b\\\x1b[H\x1b[2J");
+        std::fflush(stdout);
     }
     int kittyLastCols = -1;
     size_t kittyLastTheme = static_cast<size_t>(-1);

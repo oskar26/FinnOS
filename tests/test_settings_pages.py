@@ -18,6 +18,7 @@ ACCOUNTS = ROOT / "apps/settings/ui/AccountsPage.qml"
 SECTION = ROOT / "apps/settings/ui/SettingsSection.qml"
 ROW = ROOT / "apps/settings/ui/SettingsRow.qml"
 NETWORK_DETAILS = ROOT / "apps/settings/ui/NetworkDetailsPage.qml"
+SAVED_WIFI = ROOT / "apps/settings/ui/SavedWifiPage.qml"
 FIELD = ROOT / "apps/settings/ui/SettingsTextField.qml"
 CMAKE = ROOT / "apps/settings/CMakeLists.txt"
 TRANSLATIONS = ROOT / "src/ui/i18n/tr.json"
@@ -164,7 +165,7 @@ class PagesTest(unittest.TestCase):
 
     def test_shared_components_use_only_qtquick_and_finnui(self):
         for path in (SECTION, ROW, APP, APP.parent / "AppleWifiPage.qml",
-                     NETWORK_DETAILS, FIELD):
+                     NETWORK_DETAILS, SAVED_WIFI, FIELD):
             imports = re.findall(r"^import\s+([\w.]+)", read(path), re.MULTILINE)
             self.assertNotIn("QtQuick.Controls", imports, path.name)
             self.assertTrue(set(imports) <= {"QtQuick", "FinnUI"}, path.name)
@@ -184,6 +185,25 @@ class PagesTest(unittest.TestCase):
         # Fixed-width trailing controls stay inside the narrower rows.
         for match in re.finditer(r"implicitWidth:\s*(\d+)", source):
             self.assertLessEqual(int(match.group(1)), 148)
+
+
+class SavedWifiPageTest(unittest.TestCase):
+    def test_saved_list_scrolls_and_opens_a_page(self):
+        source = read(APP)
+        self.assertIn("ListView {", source)
+        self.assertIn("interactive: contentHeight > height", source)
+        self.assertIn("Math.min(contentHeight, 4 * 52)", source)
+        self.assertIn("savedList.visibleArea", source)
+        # Each Wi-Fi subpage owns its height; the saved list must not decide
+        # how far the join page can scroll.
+        self.assertIn("if (win.wifiShowJoin) return wifiJoinPage.implicitHeight", source)
+        self.assertIn("if (win.wifiShowSaved) return savedWifiPage.implicitHeight", source)
+        page = read(SAVED_WIFI)
+        self.assertIn("Connect automatically", page)
+        self.assertIn("setWifiAutoconnect", page)
+        self.assertIn("Forget this network", page)
+        # A failed modify must not leave the switch on a state NM rejected.
+        self.assertIn("controlled: true", page)
 
 
 class UsersSplitTest(unittest.TestCase):
@@ -220,6 +240,7 @@ class TranslationTest(unittest.TestCase):
         pattern = re.compile(r'qsTranslate\("FinnOS",\s*"((?:[^"\\]|\\.)*)"')
         for path in (APP, ACCOUNTS, ROOT / "apps/settings/ui/AppleWifiPage.qml",
                      ROOT / "apps/settings/ui/WifiJoinPage.qml",
+                     SAVED_WIFI,
                      ROOT / "apps/settings/ui/VpnPage.qml",
                      ROOT / "apps/settings/ui/ProxyPage.qml",
                      ROOT / "apps/settings/ui/UpdatePage.qml",

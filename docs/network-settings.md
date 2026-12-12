@@ -58,14 +58,16 @@ needs one.
 | Field | Values |
 |---|---|
 | Network name | SSID, required |
-| Security | open network, password (WPA2/WPA3 personal), enterprise (WPA-Enterprise) |
+| Security | Open, Enhanced Open (OWE), WPA2/WPA3, WPA3, WPA2-Enterprise, WPA3-Enterprise |
 | Hidden network | on / off |
 | Password | required unless the network is open |
 | User name | enterprise only |
 | CA certificate | enterprise only; optional, the system store applies when empty |
 
-The page runs `/usr/bin/finn-wifi-join` with root rights. For enterprise it
-creates a `wpa-eap` profile with PEAP/MSCHAPv2 and brings it up. The password
+The page runs `/usr/bin/finn-wifi-join` with root rights. Personal networks
+get an explicit `wpa-psk` (WPA2/WPA3), `sae` (WPA3) or `owe` profile, so a
+hidden SSID joins with the right key management; enterprise creates a
+`wpa-eap` profile with PEAP/MSCHAPv2 and brings it up. The password
 reaches the helper on stdin; it never appears in `argv`, so `/proc` does not
 show it. The helper prints its `nmcli` calls with `--dry-run`, and
 `tests/test_apple_wifi.py` checks the personal, enterprise and invalid cases.
@@ -77,6 +79,11 @@ NetworkManager reports as active in
 `nmcli -t -f NAME,TYPE,AUTOCONNECT,ACTIVE connection show`, not the profile
 whose name happens to match the SSID: a profile may be named "Home-Office"
 while its SSID is "Home", and it still shows **Connected**.
+
+Saved networks sit in a list of four visible rows that scrolls when more
+profiles exist. Each row opens a profile page with **Connect automatically**
+(the `connection.autoconnect` switch, now off the list) and **Forget**. The
+list itself only reads; every change runs from the profile page.
 
 ## What is editable
 
@@ -159,16 +166,19 @@ switch is hidden for non-Wi-Fi interfaces.
 
 ### WPA-Enterprise with EAP-TLS
 
-**Other network → Enterprise** offers PEAP (user name, password, optional CA)
-and TLS (user name, client certificate, unencrypted private key, optional
-CA), plus **WPA3 only**, which requires protected management frames
-(`802-11-wireless-security.pmf 2`). The page checks that both files exist
-before it calls the helper; TLS sends no password. `tools/finn-wifi-join` adds
-`802-1x.eap tls`, `802-1x.client-cert`, `802-1x.private-key` and `--pmf` and
-still reads the PEAP password from stdin, never from `argv`. 192-bit
-suite-B mode is not offered. A password-protected client key is not
-supported: NetworkManager cannot ask for its passphrase at boot without an
-agent.
+**Other network** offers the security types by their WPA names: Open,
+Enhanced Open (OWE), WPA2/WPA3, WPA3, WPA2-Enterprise and WPA3-Enterprise.
+WPA2/WPA3 uses `key-mgmt wpa-psk` with optional protected management frames;
+WPA3 uses `sae` with `802-11-wireless-security.pmf 3`; Enhanced Open uses
+`owe` and needs no password. WPA3-Enterprise is `wpa-eap` with PMF required.
+The enterprise types offer PEAP (user name, password, optional CA) and TLS
+(user name, client certificate, unencrypted private key, optional CA). The
+page checks that both files exist before it calls the helper; TLS sends no
+password. `tools/finn-wifi-join` adds `802-1x.eap tls`, `802-1x.client-cert`
+and `802-1x.private-key` and still reads the PEAP password from stdin, never
+from `argv`. 192-bit suite-B mode is not offered. A password-protected client
+key is not supported: NetworkManager cannot ask for its passphrase at boot
+without an agent.
 
 ## What is intentionally not here
 

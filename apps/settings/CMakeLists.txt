@@ -31,6 +31,7 @@ set_source_files_properties(ui/SettingsApp.qml PROPERTIES QT_RESOURCE_ALIAS Sett
 set_source_files_properties(ui/AppleWifiPage.qml PROPERTIES QT_RESOURCE_ALIAS AppleWifiPage.qml)
 set_source_files_properties(ui/NetworkDetailsPage.qml PROPERTIES QT_RESOURCE_ALIAS NetworkDetailsPage.qml)
 set_source_files_properties(ui/WifiJoinPage.qml PROPERTIES QT_RESOURCE_ALIAS WifiJoinPage.qml)
+set_source_files_properties(ui/SavedWifiPage.qml PROPERTIES QT_RESOURCE_ALIAS SavedWifiPage.qml)
 set_source_files_properties(ui/VpnPage.qml PROPERTIES QT_RESOURCE_ALIAS VpnPage.qml)
 set_source_files_properties(ui/ProxyPage.qml PROPERTIES QT_RESOURCE_ALIAS ProxyPage.qml)
 set_source_files_properties(ui/SettingsTextField.qml PROPERTIES QT_RESOURCE_ALIAS SettingsTextField.qml)
@@ -47,6 +48,7 @@ qt_add_qml_module(finn-settings
         ui/AppleWifiPage.qml
         ui/NetworkDetailsPage.qml
         ui/WifiJoinPage.qml
+        ui/SavedWifiPage.qml
         ui/VpnPage.qml
         ui/ProxyPage.qml
         ui/SettingsTextField.qml
