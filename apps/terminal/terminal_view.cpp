@@ -6,6 +6,7 @@
 
 #include <QClipboard>
 #include <QDir>
+#include <QFile>
 #include <QFontDatabase>
 #include <QFontMetrics>
 #include <QGuiApplication>
@@ -276,6 +277,8 @@ FinnTerminalView::FinnTerminalView(QQuickItem* parent)
             update();
         }
     });
+    connect(this, &FinnTerminalView::paletteChanged,
+            this, [this] { update(); });
     setFlag(ItemHasContents, true);
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     setFocus(true);
@@ -399,6 +402,7 @@ void FinnTerminalView::startShell(const QString& workdir) {
     ws.ws_col = static_cast<unsigned short>(cols_);
     ws.ws_row = static_cast<unsigned short>(rows_);
 
+    const QByteArray directory = QFile::encodeName(workdir.isEmpty() ? QDir::homePath() : workdir);
     int master_fd = -1;
     const pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, &ws);
     if (pid < 0) {
@@ -413,12 +417,9 @@ void FinnTerminalView::startShell(const QString& workdir) {
         // their output matches the scheme without extra configuration.
         const int s = std::clamp(scheme_, 0, schemeCount() - 1);
         ::setenv("FINN_TERM_THEME", gSchemes[s].name.toUtf8().constData(), 1);
-        const QString dir = workdir.isEmpty() ? QDir::homePath() : workdir;
-        // A failed chdir is not fatal: the shell starts in whatever the
-        // default directory is. Testing the result keeps glibc's
-        // warn_unused_result quiet without pretending the call succeeded.
-        if (::chdir(dir.toLocal8Bit().constData()) != 0) {
-            // Stay in the inherited working directory.
+        if (::chdir(directory.constData()) != 0) {
+            ::perror("Terminal: cannot open working directory");
+            ::_exit(1);
         }
         const char* sh = std::getenv("SHELL");
         if (!sh || !*sh) sh = "/bin/sh";
@@ -1542,6 +1543,7 @@ void FinnTerminalView::paintSideRain(QPainter* p) {
 
 void FinnTerminalView::paint(QPainter* p) {
     p->setRenderHint(QPainter::TextAntialiasing, true);
+    const QColor cursor_col = accent_;
     p->setFont(font_);
 
     // The scheme paints its own canvas: dark schemes get a translucent wash
@@ -1574,7 +1576,8 @@ void FinnTerminalView::paint(QPainter* p) {
     const bool show_sel = hasSelection();
     int sel_r0 = 0, sel_c0 = 0, sel_r1 = 0, sel_c1 = 0;
     if (show_sel) normalizedSelection(sel_r0, sel_c0, sel_r1, sel_c1);
-    const QColor sel_bg(0x00, 0x66, 0xDB, 115);
+    QColor sel_bg = accent_;
+    sel_bg.setAlpha(100);
 
     const int sb_size = static_cast<int>(term_.scrollback_size());
 
@@ -1784,7 +1787,6 @@ void FinnTerminalView::paint(QPainter* p) {
         const qreal cx = padX() + term_.cursor_x() * cell_w_;
         const qreal cy = kPadY + term_.cursor_y() * cell_h_;
         const QRectF cursor_rect(cx, cy, cell_w_, cell_h_);
-        const QColor cursor_col(0x00, 0x7B, 0xFF);
         if (hasActiveFocus()) {
             if (cursor_on_) {
                 p->fillRect(cursor_rect, QColor(cursor_col.red(), cursor_col.green(),

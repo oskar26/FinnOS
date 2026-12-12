@@ -39,6 +39,7 @@ the live and installed initramfs carry the same theme assets.
 | `finn-shell` | Qt Quick System UI: dock, Home Menu, Spotlight, Control Center, notifications, Overview, Lock Screen | logged-in account |
 | `finn-wallpaper` | standalone background wallpaper surface (when `FINN_WALLPAPER_STANDALONE=1`) | logged-in account |
 | `finn-session` | unified 7-source `AppRegistry`, `SO_PEERCRED` launch/uninstall/compat broker | logged-in account |
+| `finn-mcp` | [Desktop MCP tools](../desktop-mcp.md) over stdio through Wayland and the session broker | logged-in account |
 | `finn-login-auth` | PAM, the login socket, the login marker and session drop-in, power verbs | `root` |
 | `finn-greeter` | the login and password-change screens | `greeter` |
 | `finn-update` | OTA A/B slot status, Ed25519 manifest check/download/apply, boot health commit | `root` (units) / `finn` (read-only status) |
@@ -87,14 +88,15 @@ CI (`make lint`) fails if any known app id appears under `src/comp`.
 ## Display
 
 `finn-comp` is a Qt 6 `QWaylandQuickCompositor` implementing `xdg-shell`,
-`xdg-decoration`, `text-input-v3`, `wp_viewporter`, and `wp_fractional_scale_v1`
-(served by finn-comp itself; Qt 6.12 has no fractional-scale support). Native
+`xdg-decoration`, `wp_viewporter`, and `wp_fractional_scale_v1`
+(served by `finn-comp` directly). Qt Wayland clients such as the AppKit
+bridge can use that preferred scale when allocating their buffers. Native
 Qt 6 `FinnSDK` apps use custom client-side chrome (`FinnApplicationWindow` or
 `FinnWindow`, with `AdaptiveFormFactor` across `Desktop`/`Tablet`/`Mobile`/`TV`);
-unmodified toolkits keep their own titlebars and buttons — finn-comp draws
-chrome only for clients that explicitly request server-side decoration (and
-for Win32 clients, whose legacy captions it crops). Chromium-family and GDK
-clients take their native button layout from
+clients keep their own title bars and buttons unless they negotiate
+server-side decoration through `xdg-decoration`. This includes Wine and apps
+that paint their own Windows frames. Client buffers stay intact at every
+display scale. Chromium-family and GDK clients take their native button layout from
 `org.gnome.desktop.wm/preferences/button-layout`, which `finn-session` writes
 via dconf so their own [minimize][maximize][close] buttons actually appear.
 Window multitasking is compositor-owned for every client kind:

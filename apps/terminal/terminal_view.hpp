@@ -25,6 +25,8 @@ namespace finn::apps {
 
 class FinnTerminalView : public QQuickPaintedItem {
     Q_OBJECT
+    Q_PROPERTY(QColor foreground MEMBER foreground_ NOTIFY paletteChanged)
+    Q_PROPERTY(QColor accent MEMBER accent_ NOTIFY paletteChanged)
     Q_PROPERTY(QString title READ title NOTIFY titleChanged)
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
     Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY fontSizeChanged)
@@ -131,6 +133,7 @@ public:
     Q_INVOKABLE void cancelPaste();
 
 signals:
+    void paletteChanged();
     void titleChanged();
     void runningChanged();
     void fontSizeChanged();
@@ -212,6 +215,10 @@ private:
 
     // Multi-line paste guard
     QString pending_paste_;
+
+    // Live-Palette-Bindung (QML setzt foreground/accent auf FinnTheme)
+    QColor foreground_{220, 224, 230};
+    QColor accent_{0, 123, 255};
 
     QString title_ = QStringLiteral("Shell");
 

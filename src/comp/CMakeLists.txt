@@ -52,6 +52,7 @@ qt_add_executable(finn-comp
     backdrop_item.cpp
     rounded_clip_item.hpp
     backdrop_item.hpp
+    ../common/pointer_painter.cpp
     cursor_item.cpp
     cursor_item.hpp
     main.cpp
@@ -92,8 +93,19 @@ if(Qt6WaylandCompositor_FOUND)
     target_compile_definitions(finn-comp PRIVATE FINN_HAVE_QT_WAYLAND_COMPOSITOR=1)
     target_link_libraries(finn-comp PRIVATE Qt6::WaylandCompositor)
 
-    # wp_fractional_scale_v1: Qt 6.12 has no fractional-scale support, so
-    # generate the protocol code and serve it from fractional_scale.cpp.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        enable_language(C)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(DESKTOP_SERVER REQUIRED IMPORTED_TARGET wayland-server)
+        include(../protocol/desktop.cmake)
+        finn_desktop_protocol(finn-comp server)
+        target_sources(finn-comp PRIVATE desktop.cpp ../system/login_session.cpp ../system/accounts.cpp)
+        target_link_libraries(finn-comp PRIVATE PkgConfig::DESKTOP_SERVER)
+        target_compile_definitions(finn-comp PRIVATE FINN_DESKTOP_PROTOCOL=1)
+    endif()
+
+    # QWaylandCompositor needs a server-side wp_fractional_scale_v1
+    # implementation even when Qt clients support the protocol.
     # Without it Chromium-family/GDK clients cannot follow the display
     # scale (wl_output.scale stays 1) except via a forced device scale
     # factor, which crops their frames inside their own buffers.

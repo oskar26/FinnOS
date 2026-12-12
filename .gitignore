@@ -81,6 +81,8 @@ build/
 # The agent's local state (taste files and scratch data), not the tree.
 .commandcode/
 
+/tests/unit/test_files_controller
+/tests/unit/moc_files_controller.cpp
 /tests/unit/test_viewer_controller
 /tests/unit/moc_viewer_controller.cpp
 

@@ -18,6 +18,7 @@ an isolated fake-tool + real-filesystem harness (no root, no internet):
 """
 
 import hashlib
+import re
 import os
 import stat
 import subprocess
@@ -433,6 +434,17 @@ class RecoveryInstallerEndToEndTest(unittest.TestCase):
             self.assertIn("label: dos", h.sfdisk_spec())
             self.assertNotIn("NETWORK_CALL_FORBIDDEN", h.calls())
 
+    def test_40_gib_ab_slot_scales_with_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            h = _InstallerHarness(tmp, pttype="gpt", disk_bytes=40 * 1024**3)
+            res = h.run(["--disk", h.disk, "--mode", "clean", "--ab-slots",
+                         "--offline-only", "--firmware", "uefi", "--yes"])
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            slots = re.findall(r'size=(\d+)M, type=L, name="FINNOS_[AB]"', h.sfdisk_spec())
+            self.assertEqual(len(slots), 2)
+            self.assertEqual(slots[0], slots[1])
+            self.assertGreater(int(slots[0]), 13 * 1024)
+
     def test_clean_erase_ab_slots_gpt(self):
         with tempfile.TemporaryDirectory() as tmp:
             h = _InstallerHarness(tmp, pttype="gpt", disk_bytes=64 * 1024**3)
@@ -691,6 +703,16 @@ class RecoveryInstallerEndToEndTest(unittest.TestCase):
         self.assertIn("ConditionKernelCommandLine=!finn.recovery", comp_a)
         self.assertIn("ConditionKernelCommandLine=finn.recovery", rec_a)
         self.assertIn("/usr/local/bin/recovery-mode", rec_a)
+
+    def test_recovery_keeps_pointers_on_the_qt_seat(self):
+        path = os.path.join(ROOT, "base", "airootfs", "etc", "udev", "rules.d",
+                            "99-finn-pointer.rules")
+        with open(path, encoding="utf-8") as f:
+            rules = f.read()
+        guard = rules.index('IMPORT{cmdline}="finn.recovery", GOTO="finn_pointer_end"')
+        end = rules.index('LABEL="finn_pointer_end"')
+        self.assertLess(guard, rules.index('ENV{ID_SEAT}="seat99"'))
+        self.assertGreater(end, rules.rindex('ENV{ID_SEAT}="seat99"'))
 
     def test_chroot_offline_dualboot_and_reinstall_contracts(self):
         chroot = os.path.join(ROOT, "vm", "finn-chroot.sh")
