@@ -14,6 +14,8 @@ qt_add_executable(finn-settings
     main.cpp
     settings_controller.hpp
     settings_controller.cpp
+    ../../src/common/finnshare_integration.cpp
+    ../../src/common/finnshare_integration.hpp
     ../../src/system/desktop_services.cpp
     ../../src/system/desktop_services.hpp
     ../../src/system/accounts.cpp
@@ -35,6 +37,7 @@ set_source_files_properties(ui/SavedWifiPage.qml PROPERTIES QT_RESOURCE_ALIAS Sa
 set_source_files_properties(ui/SavedWifiListPage.qml PROPERTIES QT_RESOURCE_ALIAS SavedWifiListPage.qml)
 set_source_files_properties(ui/VpnPage.qml PROPERTIES QT_RESOURCE_ALIAS VpnPage.qml)
 set_source_files_properties(ui/ProxyPage.qml PROPERTIES QT_RESOURCE_ALIAS ProxyPage.qml)
+set_source_files_properties(ui/FinnSharePage.qml PROPERTIES QT_RESOURCE_ALIAS FinnSharePage.qml)
 set_source_files_properties(ui/SettingsTextField.qml PROPERTIES QT_RESOURCE_ALIAS SettingsTextField.qml)
 set_source_files_properties(ui/UpdatePage.qml PROPERTIES QT_RESOURCE_ALIAS UpdatePage.qml)
 set_source_files_properties(ui/AccountsPage.qml PROPERTIES QT_RESOURCE_ALIAS AccountsPage.qml)
@@ -53,6 +56,7 @@ qt_add_qml_module(finn-settings
         ui/SavedWifiListPage.qml
         ui/VpnPage.qml
         ui/ProxyPage.qml
+        ui/FinnSharePage.qml
         ui/SettingsTextField.qml
         ui/UpdatePage.qml
         ui/AccountsPage.qml

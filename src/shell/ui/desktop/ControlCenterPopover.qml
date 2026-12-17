@@ -6,7 +6,7 @@ import FinnUI 1.0
 // - Top-right: Media Control card (211x94, 82x82 art well, clamped progress bar, transport buttons)
 // - Middle: Full-width Brightness (432x38) & Volume (432x38) pill sliders with live readouts
 // - Bottom: 50px frosted footer bar at y=206 with Battery/Power status, Dark/Light toggle,
-//   Appearance settings, and System Settings (settings-03).
+//   FinnShare, Appearance, and System Settings (settings-03).
 Item {
     id: root
     property bool shown: false
@@ -52,7 +52,7 @@ Item {
             netCard, btCard,
             mediaPrevBtn, mediaPlayBtn, mediaNextBtn,
             brightnessSlider, muteBtn, volumeSlider,
-            batteryPill, themeToggleBtn, appearanceBtn, settingsBtn
+            batteryPill, themeToggleBtn, finnshareBtn, appearanceBtn, settingsBtn
         ]
         const list = []
         for (let i = 0; i < candidates.length; ++i) {
@@ -649,7 +649,7 @@ Item {
             // Live Battery / Plugged-in status pill
             Item {
                 id: batteryPill
-                readonly property int maxWidth: 280
+                readonly property int maxWidth: 258
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
@@ -754,6 +754,22 @@ Item {
                     Keys.onBacktabPressed: function(event) { root.moveFocus(themeToggleBtn, -1); event.accepted = true }
                     Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
                     onClicked: FinnTheme.dark = !FinnTheme.dark
+                }
+
+                FinnIconButton {
+                    id: finnshareBtn
+                    iconName: "internet"
+                    buttonSize: 32
+                    iconSize: 19
+                    tooltipText: qsTranslate("FinnOS", "FinnShare")
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTranslate("FinnOS", "FinnShare")
+                    Accessible.description: qsTranslate("FinnOS", "Open FinnShare Settings")
+                    Accessible.onPressAction: ShellCorona.openSettings("finnshare")
+                    Keys.onTabPressed: function(event) { root.moveFocus(finnshareBtn, 1); event.accepted = true }
+                    Keys.onBacktabPressed: function(event) { root.moveFocus(finnshareBtn, -1); event.accepted = true }
+                    Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
+                    onClicked: ShellCorona.openSettings("finnshare")
                 }
 
                 FinnIconButton {

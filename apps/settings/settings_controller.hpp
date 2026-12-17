@@ -237,6 +237,33 @@ class SettingsController : public QObject {
     Q_PROPERTY(QString updateReleaseNotes READ updateReleaseNotes NOTIFY updateChanged)
     Q_PROPERTY(QVariantList updateSections READ updateSections NOTIFY updateChanged)
 
+    // FinnShare integration (separate GPL package; MIT bridge over its CLI)
+    Q_PROPERTY(bool finnShareInstalled READ finnShareInstalled NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareUnitInstalled READ finnShareUnitInstalled NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareServiceActive READ finnShareServiceActive NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareBusy READ finnShareBusy NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareAlias READ finnShareAlias NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareDownloadDir READ finnShareDownloadDir NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareVersion READ finnShareVersion NOTIFY finnShareChanged)
+    Q_PROPERTY(QStringList finnSharePrefer READ finnSharePrefer NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareLocalSendEnabled READ finnShareLocalSendEnabled NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareQuickShareEnabled READ finnShareQuickShareEnabled NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirDropEnabled READ finnShareAirDropEnabled NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareAccept READ finnShareAccept NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareNotifications READ finnShareNotifications NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareHistory READ finnShareHistory NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareMessage READ finnShareMessage NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareAirDropSummary READ finnShareAirDropSummary NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirDropChecked READ finnShareAirDropChecked NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareAirPlayActive READ finnShareAirPlayActive NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirPlayMirrorAvailable READ finnShareAirPlayMirrorAvailable NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirPlayAudioAvailable READ finnShareAirPlayAudioAvailable NOTIFY finnShareChanged)
+    Q_PROPERTY(int finnShareRevision READ finnShareRevision NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareBridgeReachable READ finnShareBridgeReachable NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnSharePairingActive READ finnSharePairingActive NOTIFY finnShareChanged)
+    Q_PROPERTY(int finnSharePairingPending READ finnSharePairingPending NOTIFY finnShareChanged)
+    Q_PROPERTY(int finnShareBrowserSessions READ finnShareBrowserSessions NOTIFY finnShareChanged)
+
 public:
     explicit SettingsController(QObject* parent = nullptr);
 
@@ -449,6 +476,45 @@ public:
     QString updateReleaseNotes() const { return update_release_notes_; }
     QVariantList updateSections() const { return update_sections_; }
 
+    bool finnShareInstalled() const { return finnshare_installed_; }
+    bool finnShareUnitInstalled() const { return finnshare_unit_installed_; }
+    bool finnShareServiceActive() const { return finnshare_service_active_; }
+    bool finnShareBusy() const { return finnshare_busy_; }
+    QString finnShareAlias() const { return finnshare_alias_; }
+    QString finnShareDownloadDir() const { return finnshare_download_dir_; }
+    QString finnShareVersion() const { return finnshare_version_; }
+    QStringList finnSharePrefer() const { return finnshare_prefer_; }
+    bool finnShareLocalSendEnabled() const { return finnshare_localsend_; }
+    bool finnShareQuickShareEnabled() const { return finnshare_quickshare_; }
+    bool finnShareAirDropEnabled() const { return finnshare_airdrop_; }
+    QString finnShareAccept() const { return finnshare_accept_; }
+    bool finnShareNotifications() const { return finnshare_notifications_; }
+    bool finnShareHistory() const { return finnshare_history_; }
+    QString finnShareMessage() const { return finnshare_message_; }
+    QString finnShareAirDropSummary() const { return finnshare_airdrop_summary_; }
+    bool finnShareAirDropChecked() const { return finnshare_airdrop_checked_; }
+    QString finnShareAirPlayActive() const { return finnshare_airplay_active_; }
+    bool finnShareAirPlayMirrorAvailable() const { return finnshare_airplay_mirror_; }
+    bool finnShareAirPlayAudioAvailable() const { return finnshare_airplay_audio_; }
+    int finnShareRevision() const { return finnshare_revision_; }
+    bool finnShareBridgeReachable() const { return finnshare_bridge_reachable_; }
+    bool finnSharePairingActive() const { return finnshare_pairing_active_; }
+    int finnSharePairingPending() const { return finnshare_pairing_pending_; }
+    int finnShareBrowserSessions() const { return finnshare_browser_sessions_; }
+
+    Q_INVOKABLE void refreshFinnShare();
+    Q_INVOKABLE void openFinnShare();
+    Q_INVOKABLE void openFinnShareWeb();
+    Q_INVOKABLE void setFinnShareServiceRunning(bool running);
+    Q_INVOKABLE void applyFinnShareSettings(const QString& alias, const QString& downloadDir,
+                                            const QStringList& prefer,
+                                            bool localsendEnabled, bool quickshareEnabled,
+                                            bool airdropEnabled, const QString& accept,
+                                            bool notifications, bool history);
+    Q_INVOKABLE void checkFinnShareAirDrop();
+    Q_INVOKABLE void startFinnShareReceiver(const QString& profile);
+    Q_INVOKABLE void stopFinnShareReceiver();
+
     Q_INVOKABLE void refreshHardware();
     Q_INVOKABLE void toggleWifi();
     Q_INVOKABLE void scanWifi();
@@ -584,6 +650,8 @@ signals:
     void wallpapersChanged();
     void updateChanged();
     void usersChanged();
+    void finnShareChanged();
+    void finnShareSaved(bool ok);
     // The account whose password the helper actually changed, so the page can
     // close its form only on success.
     void passwordChanged(const QString& username);
@@ -620,6 +688,8 @@ private:
     void probeWallpapers();
     void probeCompatRuntimes();
     void probeUpdateStatus();
+    void refreshFinnShareAirPlay();
+    void setFinnShareMessage(const QString& message);
     void loadPersistedSettings();
     void probeAccounts();
     void runHelper(const QString& verb, const QStringList& args, const QByteArray& secret,
@@ -832,6 +902,33 @@ private:
     bool update_staged_ = false;
     QString update_release_notes_;
     QVariantList update_sections_;
+
+    bool finnshare_installed_ = false;
+    bool finnshare_unit_installed_ = false;
+    bool finnshare_service_active_ = false;
+    bool finnshare_busy_ = false;
+    QString finnshare_alias_;
+    QString finnshare_download_dir_;
+    QString finnshare_version_;
+    QStringList finnshare_prefer_ = {QStringLiteral("quickshare"), QStringLiteral("airdrop"),
+                                     QStringLiteral("localsend")};
+    bool finnshare_localsend_ = true;
+    bool finnshare_quickshare_ = true;
+    bool finnshare_airdrop_ = false;
+    QString finnshare_accept_ = QStringLiteral("ask");
+    bool finnshare_notifications_ = true;
+    bool finnshare_history_ = true;
+    QString finnshare_message_;
+    QString finnshare_airdrop_summary_;
+    bool finnshare_airdrop_checked_ = false;
+    QString finnshare_airplay_active_;
+    bool finnshare_airplay_mirror_ = false;
+    bool finnshare_airplay_audio_ = false;
+    int finnshare_revision_ = 0;
+    bool finnshare_bridge_reachable_ = false;
+    bool finnshare_pairing_active_ = false;
+    int finnshare_pairing_pending_ = 0;
+    int finnshare_browser_sessions_ = 0;
 };
 
 }  // namespace finn::apps

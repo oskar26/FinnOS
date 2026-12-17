@@ -20,6 +20,8 @@ ROW = ROOT / "apps/settings/ui/SettingsRow.qml"
 NETWORK_DETAILS = ROOT / "apps/settings/ui/NetworkDetailsPage.qml"
 SAVED_WIFI = ROOT / "apps/settings/ui/SavedWifiPage.qml"
 SAVED_WIFI_LIST = ROOT / "apps/settings/ui/SavedWifiListPage.qml"
+FINNSHARE = ROOT / "apps/settings/ui/FinnSharePage.qml"
+CONTROL_CENTER = ROOT / "src/shell/ui/desktop/ControlCenterPopover.qml"
 FIELD = ROOT / "apps/settings/ui/SettingsTextField.qml"
 CMAKE = ROOT / "apps/settings/CMakeLists.txt"
 TRANSLATIONS = ROOT / "src/ui/i18n/tr.json"
@@ -167,7 +169,7 @@ class PagesTest(unittest.TestCase):
 
     def test_shared_components_use_only_qtquick_and_finnui(self):
         for path in (SECTION, ROW, APP, APP.parent / "AppleWifiPage.qml",
-                     NETWORK_DETAILS, SAVED_WIFI, SAVED_WIFI_LIST, FIELD):
+                     NETWORK_DETAILS, SAVED_WIFI, SAVED_WIFI_LIST, FIELD, FINNSHARE):
             imports = re.findall(r"^import\s+([\w.]+)", read(path), re.MULTILINE)
             self.assertNotIn("QtQuick.Controls", imports, path.name)
             self.assertTrue(set(imports) <= {"QtQuick", "FinnUI"}, path.name)
@@ -218,6 +220,30 @@ class SavedWifiPageTest(unittest.TestCase):
         self.assertIn("controlled: true", page)
 
 
+class FinnSharePageTest(unittest.TestCase):
+    def test_finnshare_has_a_settings_page_and_a_quick_settings_entry(self):
+        source = read(APP)
+        self.assertIn('id: "finnshare"', source)
+        self.assertIn('activeNavId === "finnshare"', source)
+        self.assertIn("FinnSharePage {", source)
+        self.assertIn("SettingsCtrl.refreshFinnShare", source)
+        page = read(FINNSHARE)
+        self.assertIn("SettingsSection {", page)
+        self.assertIn("SettingsRow {", page)
+        self.assertIn("SettingsCtrl.applyFinnShareSettings(", page)
+        self.assertIn('SettingsCtrl.startFinnShareReceiver("mirror")', page)
+        self.assertIn('SettingsCtrl.startFinnShareReceiver("audio")', page)
+        self.assertIn("SettingsCtrl.openFinnShareWeb()", page)
+        self.assertIn("SettingsCtrl.finnShareInstalled", page)
+        cmake = read(CMAKE)
+        self.assertIn("ui/FinnSharePage.qml", cmake)
+        self.assertIn("finnshare_integration.cpp", cmake)
+        quick = read(CONTROL_CENTER)
+        self.assertIn("finnshareBtn", quick)
+        self.assertIn('ShellCorona.openSettings("finnshare")', quick)
+        self.assertIn("finnshareBtn, appearanceBtn, settingsBtn", quick)
+
+
 class UsersSplitTest(unittest.TestCase):
     def test_users_page_is_extracted_as_its_own_component(self):
         # The Users page was pulled out of SettingsApp.qml into AccountsPage;
@@ -257,7 +283,7 @@ class TranslationTest(unittest.TestCase):
                      ROOT / "apps/settings/ui/VpnPage.qml",
                      ROOT / "apps/settings/ui/ProxyPage.qml",
                      ROOT / "apps/settings/ui/UpdatePage.qml",
-                     NETWORK_DETAILS, FIELD, SECTION, ROW):
+                     NETWORK_DETAILS, FIELD, SECTION, ROW, FINNSHARE):
             for key in pattern.findall(read(path)):
                 self.assertIn(key, catalog, "%s: %r has no Turkish entry" % (path.name, key))
                 self.assertIn(key, english, "%s: %r has no English entry" % (path.name, key))

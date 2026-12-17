@@ -87,6 +87,7 @@ FinnApplicationWindow {
             return wifiSavedName.length > 0 ? wifiSavedName : qsTranslate("FinnOS", "Saved network")
         if (activeNavId === "wifi" && wifiShowSavedList) return qsTranslate("FinnOS", "Saved networks")
         if (activeNavId === "compat") return qsTranslate("FinnOS", "Compatibility")
+        if (activeNavId === "finnshare") return qsTranslate("FinnOS", "FinnShare")
         const key = activeNavId === "keyboard" ? "language" : activeNavId === "privacy" ? "general" : activeNavId
         for (const entry of navItems)
             if (entry.id === key) return entry.label
@@ -135,6 +136,12 @@ FinnApplicationWindow {
             enabled: !SettingsCtrl.networkDetailsBusy
             text: qsTranslate("FinnOS", "Refresh")
             onClicked: win.networkShowAdvanced ? SettingsCtrl.refreshNetworkDetails() : SettingsCtrl.refreshHardware()
+        },
+        FinnButton {
+            visible: win.activeNavId === "finnshare"
+            enabled: !SettingsCtrl.finnShareBusy
+            text: qsTranslate("FinnOS", "Refresh")
+            onClicked: SettingsCtrl.refreshFinnShare()
         }
     ]
     property bool networkShowAppleWifi: false
@@ -190,6 +197,7 @@ FinnApplicationWindow {
             icon: (SettingsCtrl.wiredConnected && !SettingsCtrl.wifiAvailable && !SettingsCtrl.appleWifiPresent) ? "ethernet" : "globe",
             section: "network"
         })
+        items.push({ id: "finnshare", label: qsTranslate("FinnOS", "FinnShare"), icon: "internet", section: "network" })
         items.push({ id: "general", label: qsTranslate("FinnOS", "General"), icon: "cog", section: "system" })
         items.push({ id: "language", label: qsTranslate("FinnOS", "Language & Keyboard"), icon: "language-skill", section: "system" })
         items.push({ id: "mouse", label: qsTranslate("FinnOS", "Mouse & Touchpad"), icon: "mouse", section: "system" })
@@ -254,6 +262,7 @@ FinnApplicationWindow {
                     return networkCol.implicitHeight
                 }
                 if (win.activeNavId === "bluetooth") return btCol.implicitHeight
+                if (win.activeNavId === "finnshare") return finnsharePage.implicitHeight
                 if (win.activeNavId === "users") return accountsPage.implicitHeight
                 if (win.activeNavId === "language" || win.activeNavId === "keyboard") return languageCol.implicitHeight
                 if (win.activeNavId === "privacy" || win.activeNavId === "general") return generalCol.implicitHeight
@@ -2615,6 +2624,13 @@ FinnApplicationWindow {
             VpnPage {
                 id: vpnPage
                 visible: win.activeNavId === "network" && win.networkShowVpn
+                x: win.pageInset
+                width: parent.width - 2 * win.pageInset
+            }
+
+            FinnSharePage {
+                id: finnsharePage
+                visible: win.activeNavId === "finnshare"
                 x: win.pageInset
                 width: parent.width - 2 * win.pageInset
             }
