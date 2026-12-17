@@ -2440,6 +2440,45 @@ void ShellCorona::openSettings(const QString& pageId) {
     launchApp(QStringLiteral("settings"));
 }
 
+void ShellCorona::openFinnShare(const QString& mode) {
+    closePanels();
+    QString uiBin = QStandardPaths::findExecutable(QStringLiteral("finn-share-ui"));
+    if (uiBin.isEmpty()) {
+        const QString sibling = QCoreApplication::applicationDirPath() +
+                                QStringLiteral("/../../apps/finn-share-ui/finn-share-ui");
+        if (QFileInfo::exists(sibling)) uiBin = sibling;
+    }
+    if (uiBin.isEmpty()) {
+        notif_model_->push(QStringLiteral("FinnOS"), 0, QStringLiteral("info"),
+                           QStringLiteral("FinnShare is not installed"),
+                           QStringLiteral("Install the FinnShare package to share files."), 4500);
+        return;
+    }
+    QStringList args;
+    if (mode.trimmed().toLower() == QLatin1String("airplay")) {
+        args << QStringLiteral("--mode") << QStringLiteral("airplay");
+    } else {
+        args << QStringLiteral("--share");
+    }
+    if (!QProcess::startDetached(uiBin, args)) {
+        notif_model_->push(QStringLiteral("FinnOS"), 0, QStringLiteral("info"),
+                           QStringLiteral("Could not open FinnShare"),
+                           QStringLiteral("Try again or open FinnShare from Settings."), 4500);
+    }
+}
+
+bool ShellCorona::finnShareAirPlayAvailable() const {
+    // AirPlay actions are only offered when a sender or receiver engine is
+    // actually installed; no fake option on systems without the engines.
+    static const QStringList engines{
+        QStringLiteral("doubletake"), QStringLiteral("pipewire"),
+        QStringLiteral("uxplay"), QStringLiteral("shairport-sync")};
+    for (const QString& name : engines) {
+        if (!QStandardPaths::findExecutable(name).isEmpty()) return true;
+    }
+    return false;
+}
+
 void ShellCorona::activateWindow(const QString& windowId) {
     closePanels();
     sendWindowCommand(QStringLiteral("focus"), windowId);

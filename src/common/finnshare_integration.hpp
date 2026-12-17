@@ -16,6 +16,7 @@ namespace finn::finnshare {
 
 QString cliPath();
 QString desktopPath();
+QString uiPath();
 bool installed();
 bool unitInstalled();
 QString configPath();
@@ -30,6 +31,15 @@ void runCli(const QStringList& args, QObject* context, ProcessDone done,
 void runSystemctl(const QStringList& args, QObject* context, ProcessDone done,
                   int timeoutMs = 8000);
 QJsonObject parseJsonObject(const QByteArray& data);
+
+// Local daemon API over the user-private Unix socket (no token needed there).
+QString apiSocketPath();
+void apiRequest(const QString& method, const QString& path, const QJsonObject& body,
+                QObject* context, ProcessDone done, int timeoutMs = 8000);
+void apiGet(const QString& path, QObject* context, ProcessDone done, int timeoutMs = 8000);
+void apiPatch(const QString& path, const QJsonObject& body, QObject* context,
+              ProcessDone done, int timeoutMs = 8000);
+void apiDelete(const QString& path, QObject* context, ProcessDone done, int timeoutMs = 8000);
 
 }  // namespace finn::finnshare
 

@@ -4757,11 +4757,56 @@ void SettingsController::setFinnShareMessage(const QString& message) {
     emit finnShareChanged();
 }
 
+void SettingsController::loadFinnShareSettings(const QJsonObject& root) {
+    if (root.isEmpty()) return;
+    finnshare_version_ = root.value(QStringLiteral("version")).toString();
+    finnshare_enabled_ = root.value(QStringLiteral("enabled")).toBool(true);
+    finnshare_visible_lock_ = root.value(QStringLiteral("visible_at_lock_screen")).toBool(false);
+    finnshare_alias_ = root.value(QStringLiteral("alias")).toString();
+    finnshare_download_dir_ = root.value(QStringLiteral("download_dir")).toString();
+    finnshare_prefer_.clear();
+    for (const QJsonValue& value : root.value(QStringLiteral("prefer")).toArray()) {
+        const QString protocol = value.toString();
+        if (!protocol.isEmpty()) finnshare_prefer_.append(protocol);
+    }
+    const QJsonObject localsend = root.value(QStringLiteral("localsend")).toObject();
+    const QJsonObject quickshare = root.value(QStringLiteral("quickshare")).toObject();
+    const QJsonObject airdrop = root.value(QStringLiteral("airdrop")).toObject();
+    const QJsonObject daemon = root.value(QStringLiteral("daemon")).toObject();
+    finnshare_localsend_ = localsend.value(QStringLiteral("enabled")).toBool(true);
+    finnshare_quickshare_ = quickshare.value(QStringLiteral("enabled")).toBool(true);
+    finnshare_airdrop_ = airdrop.value(QStringLiteral("enabled")).toBool(false);
+    finnshare_accept_ = daemon.value(QStringLiteral("accept")).toString(QStringLiteral("ask"));
+    finnshare_notifications_ = daemon.value(QStringLiteral("notifications")).toBool(true);
+    finnshare_history_ = daemon.value(QStringLiteral("history")).toBool(true);
+    finnshare_background_receive_ =
+        daemon.value(QStringLiteral("background_receive")).toBool(true);
+    finnshare_start_at_login_ = daemon.value(QStringLiteral("start_at_login")).toBool(true);
+    finnshare_browser_qr_ = daemon.value(QStringLiteral("browser_download_qr")).toBool(true);
+    finnshare_internet_p2p_ = daemon.value(QStringLiteral("internet_p2p")).toBool(true);
+    finnshare_relay_fallback_ =
+        daemon.value(QStringLiteral("relay_fallback")).toString(QStringLiteral("ask"));
+    finnshare_auto_accept_paired_ =
+        daemon.value(QStringLiteral("auto_accept_paired")).toBool(false);
+    finnshare_open_download_ =
+        daemon.value(QStringLiteral("open_download_after_transfer")).toBool(false);
+    ++finnshare_revision_;
+    emit finnShareChanged();
+}
+
 void SettingsController::refreshFinnShare() {
     finnshare_installed_ = finn::finnshare::installed();
     finnshare_unit_installed_ = finn::finnshare::unitInstalled();
     emit finnShareChanged();
-    if (!finnshare_installed_) return;
+    if (!finnshare_installed_) {
+        finnshare_api_reachable_ = false;
+        emit finnShareChanged();
+        return;
+    }
+    if (!finnshare_airdrop_checked_ && !finnshare_airdrop_checking_) {
+        // Read-only hardware probe; keeps the AirDrop switch honest.
+        checkFinnShareAirDrop();
+    }
 
     finn::finnshare::runSystemctl(
         {QStringLiteral("is-active"), QStringLiteral("finnshared.service")}, this,
@@ -4776,93 +4821,137 @@ void SettingsController::refreshFinnShare() {
             }
         });
 
-    finn::finnshare::runCli(
-        {QStringLiteral("settings"), QStringLiteral("--json")}, this,
+    finn::finnshare::apiGet(
+        QStringLiteral("/api/settings"), this,
         [this](bool ok, int, const QByteArray& out, const QByteArray& err) {
             if (!ok) {
-                const QString detail = QString::fromUtf8(err).trimmed();
-                setFinnShareMessage(detail.isEmpty()
-                                    ? QCoreApplication::translate("FinnOS",
-                                        "Could not read FinnShare settings.")
-                                    : detail);
+                if (finnshare_api_reachable_) {
+                    finnshare_api_reachable_ = false;
+                    finnshare_bridge_reachable_ = false;
+                    emit finnShareChanged();
+                }
+                if (finnshare_message_.isEmpty() && !err.isEmpty()) {
+                    // Only surface a read error if the user is not already
+                    // seeing an action result; the page also shows the
+                    // "service not reachable" state.
+                    if (finnshare_service_active_) setFinnShareMessage(
+                        QCoreApplication::translate("FinnOS",
+                            "Could not read FinnShare settings."));
+                }
                 return;
             }
             const QJsonObject root = finn::finnshare::parseJsonObject(out);
             if (root.isEmpty()) return;
-            finnshare_version_ = root.value(QStringLiteral("version")).toString();
-            finnshare_alias_ = root.value(QStringLiteral("alias")).toString();
-            finnshare_download_dir_ = root.value(QStringLiteral("download_dir")).toString();
-            finnshare_prefer_.clear();
-            for (const QJsonValue& value : root.value(QStringLiteral("prefer")).toArray()) {
-                const QString protocol = value.toString();
-                if (!protocol.isEmpty()) finnshare_prefer_.append(protocol);
+            if (!finnshare_api_reachable_) {
+                finnshare_api_reachable_ = true;
             }
-            const QJsonObject localsend = root.value(QStringLiteral("localsend")).toObject();
-            const QJsonObject quickshare = root.value(QStringLiteral("quickshare")).toObject();
-            const QJsonObject airdrop = root.value(QStringLiteral("airdrop")).toObject();
-            const QJsonObject daemon = root.value(QStringLiteral("daemon")).toObject();
-            finnshare_localsend_ = localsend.value(QStringLiteral("enabled")).toBool(true);
-            finnshare_quickshare_ = quickshare.value(QStringLiteral("enabled")).toBool(true);
-            finnshare_airdrop_ = airdrop.value(QStringLiteral("enabled")).toBool(false);
-            finnshare_accept_ = daemon.value(QStringLiteral("accept")).toString(QStringLiteral("ask"));
-            finnshare_notifications_ = daemon.value(QStringLiteral("notifications")).toBool(true);
-            finnshare_history_ = daemon.value(QStringLiteral("history")).toBool(true);
-            ++finnshare_revision_;
-            emit finnShareChanged();
+            loadFinnShareSettings(root);
         });
 
-    finn::finnshare::runCli(
-        {QStringLiteral("pair"), QStringLiteral("--status"), QStringLiteral("--json")}, this,
+    finn::finnshare::apiGet(
+        QStringLiteral("/api/status"), this,
         [this](bool ok, int, const QByteArray& out, const QByteArray&) {
             if (!ok) {
-                finnshare_bridge_reachable_ = false;
-                finnshare_pairing_active_ = false;
-                finnshare_pairing_pending_ = 0;
-                finnshare_browser_sessions_ = 0;
-                emit finnShareChanged();
+                if (finnshare_bridge_reachable_) {
+                    finnshare_bridge_reachable_ = false;
+                    emit finnShareChanged();
+                }
                 return;
             }
             const QJsonObject root = finn::finnshare::parseJsonObject(out);
-            if (root.isEmpty() && out.trimmed().isEmpty()) return;
+            const QJsonObject bridge = root.value(QStringLiteral("bridge")).toObject();
             finnshare_bridge_reachable_ = true;
-            finnshare_pairing_active_ = root.value(QStringLiteral("pairing_active")).toBool(false);
-            finnshare_pairing_pending_ = root.value(QStringLiteral("pending")).toArray().size();
-            finnshare_browser_sessions_ = root.value(QStringLiteral("sessions")).toArray().size();
+            finnshare_pairing_active_ =
+                bridge.value(QStringLiteral("pairing_active")).toBool(false);
+            finnshare_pairing_pending_ =
+                bridge.value(QStringLiteral("pending")).toArray().size();
+            finnshare_browser_sessions_ =
+                bridge.value(QStringLiteral("sessions")).toArray().size();
             emit finnShareChanged();
         });
 
-    refreshFinnShareAirPlay();
-}
+    finn::finnshare::apiGet(
+        QStringLiteral("/api/paired"), this,
+        [this](bool ok, int, const QByteArray& out, const QByteArray&) {
+            if (!ok) return;
+            const QJsonDocument doc = QJsonDocument::fromJson(out);
+            QVariantList devices;
+            for (const QJsonValue& value : doc.array()) {
+                const QJsonObject item = value.toObject();
+                devices.append(QVariantMap{
+                    {QStringLiteral("id"), item.value(QStringLiteral("id")).toString()},
+                    {QStringLiteral("name"), item.value(QStringLiteral("name")).toString()},
+                    {QStringLiteral("protocol"), item.value(QStringLiteral("protocol")).toString()},
+                    {QStringLiteral("fingerprint"),
+                     item.value(QStringLiteral("fingerprint")).toString()},
+                    {QStringLiteral("pairedAt"),
+                     item.value(QStringLiteral("paired_at")).toDouble()},
+                    {QStringLiteral("lastSeen"),
+                     item.value(QStringLiteral("last_seen")).toDouble()},
+                });
+            }
+            finnshare_paired_devices_ = devices;
+            emit finnShareChanged();
+        });
 
-void SettingsController::refreshFinnShareAirPlay() {
-    if (!finnshare_installed_) return;
-    finn::finnshare::runCli(
-        {QStringLiteral("airplay"), QStringLiteral("receivers"), QStringLiteral("--json")}, this,
+    finn::finnshare::apiGet(
+        QStringLiteral("/api/capabilities"), this,
         [this](bool ok, int, const QByteArray& out, const QByteArray&) {
             if (!ok) return;
             const QJsonObject root = finn::finnshare::parseJsonObject(out);
-            if (root.isEmpty()) return;
-            const QJsonObject engines = root.value(QStringLiteral("engines")).toObject();
-            const QJsonObject mirror = engines.value(QStringLiteral("mirror")).toObject();
-            const QJsonObject audio = engines.value(QStringLiteral("audio")).toObject();
-            const QJsonObject active = root.value(QStringLiteral("active")).toObject();
-            finnshare_airplay_mirror_ = mirror.value(QStringLiteral("available")).toBool(false);
-            finnshare_airplay_audio_ = audio.value(QStringLiteral("available")).toBool(false);
+            const QJsonObject p2p = root.value(QStringLiteral("internet_p2p")).toObject();
+            finnshare_internet_available_ =
+                p2p.value(QStringLiteral("available")).toBool(false);
+            finnshare_internet_reason_ =
+                p2p.value(QStringLiteral("reason")).toString();
+            const QJsonObject airplay = root.value(QStringLiteral("airplay")).toObject();
+            const QJsonObject sender = airplay.value(QStringLiteral("sender")).toObject();
+            const QJsonObject senderEngines = sender.value(QStringLiteral("engines")).toObject();
+            finnshare_airplay_sender_ =
+                senderEngines.value(QStringLiteral("doubletake")).toObject()
+                    .value(QStringLiteral("available")).toBool(false) ||
+                senderEngines.value(QStringLiteral("raop")).toObject()
+                    .value(QStringLiteral("available")).toBool(false);
+            const QJsonObject receiver = airplay.value(QStringLiteral("receiver")).toObject();
+            const QJsonObject engines = receiver.value(QStringLiteral("engines")).toObject();
+            finnshare_airplay_mirror_ =
+                engines.value(QStringLiteral("mirror")).toObject()
+                    .value(QStringLiteral("available")).toBool(false);
+            finnshare_airplay_audio_ =
+                engines.value(QStringLiteral("audio")).toObject()
+                    .value(QStringLiteral("available")).toBool(false);
+            const QJsonObject active = receiver.value(QStringLiteral("active")).toObject();
             finnshare_airplay_active_ =
-                active.isEmpty() ? QString() : active.value(QStringLiteral("profile")).toString();
+                active.isEmpty() ? QString()
+                                 : active.value(QStringLiteral("profile")).toString();
             emit finnShareChanged();
         });
 }
 
 void SettingsController::openFinnShare() {
-    const QString desktop = finn::finnshare::desktopPath();
-    if (desktop.isEmpty()) {
+    const QString ui = finn::finnshare::uiPath();
+    if (ui.isEmpty()) {
         emit toastRequested(
-            QCoreApplication::translate("FinnOS", "FinnShare desktop app is not installed."),
+            QCoreApplication::translate("FinnOS", "FinnShare is not installed."),
             QStringLiteral("error"));
         return;
     }
-    if (!QProcess::startDetached(desktop, QStringList())) {
+    if (!QProcess::startDetached(ui, {QStringLiteral("--share")})) {
+        emit toastRequested(
+            QCoreApplication::translate("FinnOS", "Could not start FinnShare."),
+            QStringLiteral("error"));
+    }
+}
+
+void SettingsController::openFinnShareAirPlay() {
+    const QString ui = finn::finnshare::uiPath();
+    if (ui.isEmpty()) {
+        emit toastRequested(
+            QCoreApplication::translate("FinnOS", "FinnShare is not installed."),
+            QStringLiteral("error"));
+        return;
+    }
+    if (!QProcess::startDetached(ui, {QStringLiteral("--mode"), QStringLiteral("airplay")})) {
         emit toastRequested(
             QCoreApplication::translate("FinnOS", "Could not start FinnShare."),
             QStringLiteral("error"));
@@ -4890,6 +4979,15 @@ void SettingsController::openFinnShareWeb() {
                 emit finnShareChanged();
             }
         }, 8000);
+}
+
+void SettingsController::openFinnShareDownloads() {
+    if (finnshare_download_dir_.isEmpty()) return;
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(finnshare_download_dir_))) {
+        setFinnShareMessage(QCoreApplication::translate(
+            "FinnOS", "Could not open the download folder."));
+        emit finnShareChanged();
+    }
 }
 
 void SettingsController::setFinnShareServiceRunning(bool running) {
@@ -4924,85 +5022,331 @@ void SettingsController::setFinnShareServiceRunning(bool running) {
         });
 }
 
-void SettingsController::applyFinnShareSettings(const QString& alias, const QString& downloadDir,
-                                                 const QStringList& prefer,
-                                                 bool localsendEnabled, bool quickshareEnabled,
-                                                 bool airdropEnabled, const QString& accept,
-                                                 bool notifications, bool history) {
+void SettingsController::applyFinnShareSettings(const QVariantMap& settings) {
     if (finnshare_busy_) return;
-    const QString cleanAlias = alias.trimmed();
-    const QString cleanDir = downloadDir.trimmed();
-    if (cleanAlias.isEmpty() || cleanDir.isEmpty()) {
+    const QString alias = settings.value(QStringLiteral("alias")).toString().trimmed();
+    const QString downloadDir =
+        settings.value(QStringLiteral("downloadDir")).toString().trimmed();
+    if (alias.isEmpty() || downloadDir.isEmpty()) {
         setFinnShareMessage(QCoreApplication::translate(
             "FinnOS", "Device name and download folder must not be empty."));
         emit finnShareSaved(false);
         return;
     }
+    const QStringList prefer = settings.value(QStringLiteral("prefer")).toStringList();
+    QJsonArray preferArray;
+    for (const QString& item : prefer) {
+        if (item == QLatin1String("quickshare") || item == QLatin1String("airdrop") ||
+            item == QLatin1String("localsend")) {
+            preferArray.append(item);
+        }
+    }
+    QJsonObject patch;
+    patch.insert(QStringLiteral("alias"), alias);
+    patch.insert(QStringLiteral("download_dir"), downloadDir);
+    patch.insert(QStringLiteral("enabled"), settings.value(QStringLiteral("enabled"), true).toBool());
+    patch.insert(QStringLiteral("visible_at_lock_screen"),
+                 settings.value(QStringLiteral("visibleAtLockScreen"), false).toBool());
+    patch.insert(QStringLiteral("prefer"), preferArray);
+    auto protocol = [&settings](const QString& name) {
+        QJsonObject o;
+        o.insert(QStringLiteral("enabled"), settings.value(name + QStringLiteral("Enabled"), true).toBool());
+        return o;
+    };
+    patch.insert(QStringLiteral("localsend"), protocol(QStringLiteral("localSend")));
+    patch.insert(QStringLiteral("quickshare"), protocol(QStringLiteral("quickShare")));
+    patch.insert(QStringLiteral("airdrop"), protocol(QStringLiteral("airDrop")));
+    QJsonObject daemon;
+    daemon.insert(QStringLiteral("accept"), settings.value(QStringLiteral("accept"), QStringLiteral("ask")).toString());
+    daemon.insert(QStringLiteral("notifications"), settings.value(QStringLiteral("notifications"), true).toBool());
+    daemon.insert(QStringLiteral("history"), settings.value(QStringLiteral("history"), true).toBool());
+    daemon.insert(QStringLiteral("background_receive"), settings.value(QStringLiteral("backgroundReceive"), true).toBool());
+    daemon.insert(QStringLiteral("start_at_login"), settings.value(QStringLiteral("startAtLogin"), true).toBool());
+    daemon.insert(QStringLiteral("browser_download_qr"), settings.value(QStringLiteral("browserQr"), true).toBool());
+    daemon.insert(QStringLiteral("internet_p2p"), settings.value(QStringLiteral("internetP2p"), true).toBool());
+    daemon.insert(QStringLiteral("relay_fallback"), settings.value(QStringLiteral("relayFallback"), QStringLiteral("ask")).toString());
+    daemon.insert(QStringLiteral("auto_accept_paired"), settings.value(QStringLiteral("autoAcceptPaired"), false).toBool());
+    daemon.insert(QStringLiteral("open_download_after_transfer"), settings.value(QStringLiteral("openDownloadAfterTransfer"), false).toBool());
+    patch.insert(QStringLiteral("daemon"), daemon);
+
+    const bool startAtLogin = daemon.value(QStringLiteral("start_at_login")).toBool();
+    const bool startAtLoginChanged = startAtLogin != finnshare_start_at_login_;
     finnshare_busy_ = true;
     emit finnShareChanged();
-    QStringList args = {
-        QStringLiteral("settings"), QStringLiteral("--json"),
-        QStringLiteral("--alias"), cleanAlias,
-        QStringLiteral("--download-dir"), cleanDir,
-        QStringLiteral("--prefer"), prefer.join(QLatin1Char(',')),
-        QStringLiteral("--localsend"), localsendEnabled ? QStringLiteral("on") : QStringLiteral("off"),
-        QStringLiteral("--quickshare"), quickshareEnabled ? QStringLiteral("on") : QStringLiteral("off"),
-        QStringLiteral("--airdrop"), airdropEnabled ? QStringLiteral("on") : QStringLiteral("off"),
-        QStringLiteral("--accept"), accept == QLatin1String("all")
-            ? QStringLiteral("all") : QStringLiteral("ask"),
-        QStringLiteral("--notifications"), notifications ? QStringLiteral("on") : QStringLiteral("off"),
-        QStringLiteral("--history"), history ? QStringLiteral("on") : QStringLiteral("off"),
-    };
-    finn::finnshare::runCli(
-        args, this,
-        [this](bool ok, int, const QByteArray&, const QByteArray& err) {
+
+    finn::finnshare::apiPatch(
+        QStringLiteral("/api/settings"), patch, this,
+        [this, startAtLogin, startAtLoginChanged](bool ok, int, const QByteArray& out,
+                                                   const QByteArray& err) {
             if (!ok) {
                 finnshare_busy_ = false;
                 const QString detail = QString::fromUtf8(err).trimmed();
                 setFinnShareMessage(detail.isEmpty()
-                                    ? QCoreApplication::translate("FinnOS",
-                                          "Could not save FinnShare settings.")
-                                    : detail);
+                    ? QCoreApplication::translate("FinnOS",
+                          "Could not save FinnShare settings.")
+                    : detail);
                 emit finnShareChanged();
                 emit finnShareSaved(false);
                 return;
             }
-            const bool restart = finnshare_unit_installed_ && finnshare_service_active_;
-            if (!restart) {
-                finnshare_busy_ = false;
-                setFinnShareMessage(QCoreApplication::translate("FinnOS", "FinnShare settings saved."));
-                emit finnShareChanged();
-                refreshFinnShare();
-                emit finnShareSaved(true);
-                return;
+            const QJsonObject root = finn::finnshare::parseJsonObject(out);
+            const QJsonObject applied = root.value(QStringLiteral("settings")).toObject();
+            if (!applied.isEmpty()) loadFinnShareSettings(applied);
+            const QJsonArray restarted = root.value(QStringLiteral("restarted")).toArray();
+            QStringList warnings;
+            for (const QJsonValue& warning : root.value(QStringLiteral("warnings")).toArray())
+                warnings.append(warning.toString());
+            QString message;
+            if (!warnings.isEmpty()) {
+                message = QCoreApplication::translate(
+                    "FinnOS", "FinnShare settings saved, but some protocols failed to start: %1")
+                    .arg(warnings.join(QStringLiteral("; ")));
+            } else if (!restarted.isEmpty()) {
+                message = QCoreApplication::translate(
+                    "FinnOS", "FinnShare settings saved; affected protocols restarted.");
+            } else {
+                message = QCoreApplication::translate("FinnOS", "FinnShare settings saved.");
             }
-            finn::finnshare::runSystemctl(
-                {QStringLiteral("restart"), QStringLiteral("finnshared.service")}, this,
-                [this](bool restartOk, int, const QByteArray&, const QByteArray& err2) {
-                    finnshare_busy_ = false;
-                    if (!restartOk) {
-                        const QString detail = QString::fromUtf8(err2).trimmed();
-                        setFinnShareMessage(detail.isEmpty()
-                            ? QCoreApplication::translate("FinnOS",
-                                  "Settings saved, but the background service could not restart.")
-                            : detail);
-                    } else {
-                        setFinnShareMessage(QCoreApplication::translate(
-                            "FinnOS", "FinnShare settings saved; background service restarted."));
-                    }
-                    emit finnShareChanged();
-                    refreshFinnShare();
-                    emit finnShareSaved(true);
-                });
+            auto finish = [this, message]() {
+                finnshare_busy_ = false;
+                setFinnShareMessage(message);
+                emit finnShareChanged();
+                emit finnShareSaved(true);
+                refreshFinnShare();
+            };
+            if (startAtLoginChanged) {
+                finn::finnshare::runSystemctl(
+                    {startAtLogin ? QStringLiteral("enable") : QStringLiteral("disable"),
+                     QStringLiteral("finnshared.service")}, this,
+                    [this, message, finish](bool sysOk, int, const QByteArray&,
+                                            const QByteArray& sysErr) {
+                        if (!sysOk) {
+                            const QString detail = QString::fromUtf8(sysErr).trimmed();
+                            finnshare_busy_ = false;
+                            setFinnShareMessage(detail.isEmpty()
+                                ? QCoreApplication::translate(
+                                      "FinnOS", "Settings saved, but autostart could not be changed.")
+                                : detail);
+                            emit finnShareChanged();
+                            emit finnShareSaved(true);
+                            refreshFinnShare();
+                            return;
+                        }
+                        Q_UNUSED(message);
+                        finish();
+                    });
+            } else {
+                finish();
+            }
         }, 10000);
 }
 
+void SettingsController::revokeFinnSharePaired(const QString& id) {
+    if (finnshare_busy_ || id.isEmpty()) return;
+    finnshare_busy_ = true;
+    emit finnShareChanged();
+    const QString encoded = QString::fromLatin1(QUrl::toPercentEncoding(id));
+    finn::finnshare::apiDelete(
+        QStringLiteral("/api/paired/") + encoded, this,
+        [this](bool ok, int, const QByteArray&, const QByteArray& err) {
+            finnshare_busy_ = false;
+            if (!ok) {
+                const QString detail = QString::fromUtf8(err).trimmed();
+                setFinnShareMessage(detail.isEmpty()
+                    ? QCoreApplication::translate("FinnOS", "Could not remove the paired device.")
+                    : detail);
+            } else {
+                setFinnShareMessage(QCoreApplication::translate("FinnOS", "Paired device removed."));
+            }
+            emit finnShareChanged();
+            refreshFinnShare();
+        });
+}
+
+void SettingsController::clearFinnShareHistory() {
+    if (finnshare_busy_) return;
+    finnshare_busy_ = true;
+    emit finnShareChanged();
+    finn::finnshare::apiDelete(
+        QStringLiteral("/api/history"), this,
+        [this](bool ok, int, const QByteArray&, const QByteArray& err) {
+            finnshare_busy_ = false;
+            if (!ok) {
+                const QString detail = QString::fromUtf8(err).trimmed();
+                setFinnShareMessage(detail.isEmpty()
+                    ? QCoreApplication::translate("FinnOS", "Could not clear the history.")
+                    : detail);
+            } else {
+                setFinnShareMessage(QCoreApplication::translate("FinnOS", "Transfer history cleared."));
+            }
+            emit finnShareChanged();
+        });
+}
+
+void SettingsController::fetchFinnShareDiagnostics() {
+    if (finnshare_busy_) return;
+    finn::finnshare::apiGet(
+        QStringLiteral("/api/diagnostics"), this,
+        [this](bool ok, int, const QByteArray& out, const QByteArray& err) {
+            if (!ok) {
+                finnshare_export_after_diag_ = false;
+                const QString detail = QString::fromUtf8(err).trimmed();
+                finnshare_diagnostics_ = detail.isEmpty()
+                    ? QCoreApplication::translate("FinnOS", "Diagnostics are unavailable.")
+                    : QCoreApplication::translate("FinnOS", "Diagnostics are unavailable: %1").arg(detail);
+                emit finnShareChanged();
+                return;
+            }
+            const QJsonObject root = finn::finnshare::parseJsonObject(out);
+            const QString report = root.value(QStringLiteral("report")).toString();
+            if (!report.isEmpty()) {
+                finnshare_diagnostics_ = report;
+                if (finnshare_export_after_diag_) {
+                    finnshare_export_after_diag_ = false;
+                    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+                    QDir().mkpath(dir);
+                    const QString path = QDir(dir).filePath(QStringLiteral("finnshare-diagnostics.txt"));
+                    QSaveFile file(path);
+                    file.setDirectWriteFallback(true);
+                    if (file.open(QIODevice::WriteOnly) &&
+                        file.write(finnshare_diagnostics_.toUtf8()) >= 0 && file.commit()) {
+                        setFinnShareMessage(QCoreApplication::translate(
+                            "FinnOS", "Diagnostics exported to %1").arg(path));
+                        emit toastRequested(finnshare_message_, QStringLiteral("info"));
+                    } else {
+                        setFinnShareMessage(QCoreApplication::translate(
+                            "FinnOS", "Could not export the diagnostics report."));
+                        emit toastRequested(finnshare_message_, QStringLiteral("error"));
+                    }
+                    emit finnShareChanged();
+                }
+            } else {
+            QStringList lines;
+            lines << QStringLiteral("Version: %1").arg(root.value(QStringLiteral("version")).toString());
+            const QJsonObject platform = root.value(QStringLiteral("platform")).toObject();
+            lines << QStringLiteral("Platform: %1 %2 (%3), Python %4")
+                .arg(platform.value(QStringLiteral("system")).toString(),
+                     platform.value(QStringLiteral("release")).toString(),
+                     platform.value(QStringLiteral("machine")).toString(),
+                     platform.value(QStringLiteral("python")).toString());
+            lines << QStringLiteral("Sharing enabled: %1")
+                .arg(root.value(QStringLiteral("enabled")).toBool() ? QStringLiteral("yes")
+                                                                    : QStringLiteral("no"));
+            QStringList interfaces;
+            for (const QJsonValue& value : root.value(QStringLiteral("interfaces")).toArray()) {
+                const QJsonObject item = value.toObject();
+                interfaces << QStringLiteral("%1 (%2, %3)")
+                    .arg(item.value(QStringLiteral("name")).toString(),
+                         item.value(QStringLiteral("wireless")).toBool()
+                             ? QStringLiteral("wireless") : QStringLiteral("ethernet"),
+                         item.value(QStringLiteral("state")).toString());
+            }
+            lines << QStringLiteral("Interfaces: %1")
+                .arg(interfaces.isEmpty() ? QStringLiteral("none") : interfaces.join(QStringLiteral(", ")));
+            lines << QStringLiteral("Bluetooth available: %1")
+                .arg(root.value(QStringLiteral("bluetooth")).toObject()
+                         .value(QStringLiteral("available")).toBool()
+                     ? QStringLiteral("yes") : QStringLiteral("no"));
+            const QJsonObject caps = root.value(QStringLiteral("capabilities")).toObject();
+            const QJsonObject p2p = caps.value(QStringLiteral("internet_p2p")).toObject();
+            lines << QStringLiteral("Internet P2P: %1 (%2)")
+                .arg(p2p.value(QStringLiteral("available")).toBool()
+                         ? QStringLiteral("available") : QStringLiteral("unavailable"),
+                     p2p.value(QStringLiteral("reason")).toString());
+            const QJsonObject protocols = caps.value(QStringLiteral("protocols")).toObject();
+            for (auto it = protocols.begin(); it != protocols.end(); ++it) {
+                const QJsonObject item = it.value().toObject();
+                QString state = item.value(QStringLiteral("running")).toBool()
+                    ? QStringLiteral("running") : QStringLiteral("stopped");
+                if (item.contains(QStringLiteral("error")))
+                    state += QStringLiteral(": ") + item.value(QStringLiteral("error")).toString();
+                lines << QStringLiteral("Protocol %1: %2").arg(it.key(), state);
+            }
+            const QJsonObject bridge = root.value(QStringLiteral("bridge")).toObject();
+            lines << QStringLiteral("Browser bridge: %1 pending, %2 active session(s)")
+                .arg(bridge.value(QStringLiteral("pending")).toInt())
+                .arg(bridge.value(QStringLiteral("sessions")).toInt());
+            lines << QStringLiteral("Paired devices: %1")
+                .arg(root.value(QStringLiteral("paired_devices")).toInt());
+            const QJsonArray errors = root.value(QStringLiteral("recent_errors")).toArray();
+            if (!errors.isEmpty()) {
+                lines << QStringLiteral("Recent errors:");
+                for (const QJsonValue& value : errors) {
+                    const QJsonObject item = value.toObject();
+                    lines << QStringLiteral("- %1 %2%3")
+                        .arg(item.value(QStringLiteral("event")).toString(),
+                             item.value(QStringLiteral("protocol")).toString(),
+                             item.value(QStringLiteral("error")).toString());
+                }
+            }
+            finn::finnshare::apiGet(
+                QStringLiteral("/api/history?since=-1"), this,
+                [this, lines](bool historyOk, int, const QByteArray& historyOut, const QByteArray&) mutable {
+                    if (historyOk) {
+                        const QJsonArray history = QJsonDocument::fromJson(historyOut).array();
+                        QStringList recent;
+                        for (int i = history.size() - 1; i >= 0 && recent.size() < 12; --i) {
+                            const QJsonObject item = history.at(i).toObject();
+                            const QString event = item.value(QStringLiteral("event")).toString();
+                            if (event == QLatin1String("progress") || event == QLatin1String("backend_started") ||
+                                event == QLatin1String("backend_stopped"))
+                                continue;
+                            QString line = QStringLiteral("- %1").arg(event);
+                            if (item.contains(QStringLiteral("protocol")))
+                                line += QStringLiteral(" [%1]").arg(item.value(QStringLiteral("protocol")).toString());
+                            if (item.contains(QStringLiteral("job")))
+                                line += QStringLiteral(" job=%1").arg(item.value(QStringLiteral("job")).toString());
+                            if (item.contains(QStringLiteral("to")))
+                                line += QStringLiteral(" → %1").arg(item.value(QStringLiteral("to")).toString());
+                            if (item.contains(QStringLiteral("error")))
+                                line += QStringLiteral(": %1").arg(item.value(QStringLiteral("error")).toString());
+                            recent.append(line);
+                        }
+                        if (!recent.isEmpty()) {
+                            lines << QStringLiteral("Recent history:");
+                            lines.append(recent);
+                        }
+                    }
+                    finnshare_diagnostics_ = lines.join(QLatin1Char('\n'));
+                    if (finnshare_export_after_diag_) {
+                        finnshare_export_after_diag_ = false;
+                        const QString dir = QStandardPaths::writableLocation(
+                            QStandardPaths::DownloadLocation);
+                        QDir().mkpath(dir);
+                        const QString path = QDir(dir).filePath(QStringLiteral("finnshare-diagnostics.txt"));
+                        QSaveFile file(path);
+                        file.setDirectWriteFallback(true);
+                        if (file.open(QIODevice::WriteOnly) &&
+                            file.write(finnshare_diagnostics_.toUtf8()) >= 0 && file.commit()) {
+                            setFinnShareMessage(QCoreApplication::translate(
+                                "FinnOS", "Diagnostics exported to %1").arg(path));
+                            emit toastRequested(finnshare_message_, QStringLiteral("info"));
+                        } else {
+                            setFinnShareMessage(QCoreApplication::translate(
+                                "FinnOS", "Could not export the diagnostics report."));
+                            emit toastRequested(finnshare_message_, QStringLiteral("error"));
+                        }
+                    }
+                    emit finnShareChanged();
+                }, 8000);
+            }
+        }, 8000);
+}
+
+void SettingsController::exportFinnShareDiagnostics() {
+    if (finnshare_busy_) return;
+    finnshare_export_after_diag_ = true;
+    fetchFinnShareDiagnostics();
+}
+
 void SettingsController::checkFinnShareAirDrop() {
-    if (!finnshare_installed_) return;
+    if (!finnshare_installed_ || finnshare_airdrop_checking_) return;
+    finnshare_airdrop_checking_ = true;
     setFinnShareMessage(QCoreApplication::translate("FinnOS", "Checking AirDrop hardware…"));
     finn::finnshare::runCli(
         {QStringLiteral("airdrop"), QStringLiteral("doctor"), QStringLiteral("--json")}, this,
         [this](bool ok, int, const QByteArray& out, const QByteArray& err) {
+            finnshare_airdrop_checking_ = false;
             finnshare_airdrop_checked_ = true;
             if (!ok) {
                 const QString detail = QString::fromUtf8(err).trimmed();
@@ -5016,6 +5360,8 @@ void SettingsController::checkFinnShareAirDrop() {
             const QJsonObject root = finn::finnshare::parseJsonObject(out);
             QString status = root.value(QStringLiteral("hardware_status")).toString();
             if (status.isEmpty()) status = QStringLiteral("unknown");
+            finnshare_airdrop_supported_ =
+                status == QLatin1String("supported") || status == QLatin1String("limited");
             QString summary = status;
             const QString modeLabel = root.value(QStringLiteral("mode_label")).toString();
             if (!modeLabel.isEmpty()) summary += QStringLiteral(" · ") + modeLabel;
@@ -5054,7 +5400,7 @@ void SettingsController::startFinnShareReceiver(const QString& profile) {
                     : message);
             }
             emit finnShareChanged();
-            refreshFinnShareAirPlay();
+            refreshFinnShare();
         });
 }
 
@@ -5078,7 +5424,7 @@ void SettingsController::stopFinnShareReceiver() {
                     : message);
             }
             emit finnShareChanged();
-            refreshFinnShareAirPlay();
+            refreshFinnShare();
         });
 }
 

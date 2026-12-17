@@ -71,7 +71,8 @@ FinnApplicationWindow {
     }
 
     function openItemContextMenu(idx, itemIsDir, itemName, sourceItem, localX, localY) {
-        FilesCtrl.selectedIndex = idx
+        if (!FilesCtrl.isIndexSelected(idx) || FilesCtrl.selectedCount <= 1)
+            FilesCtrl.selectIndex(idx, false)
         var menuItems = [
             { id: "open", label: qsTranslate("FinnOS", "Open"), icon: itemIsDir ? "folder" : "arrow-right" },
             { id: "rename", label: qsTranslate("FinnOS", "Rename"), icon: "edit-01", shortcut: "F2" },
@@ -79,6 +80,8 @@ FinnApplicationWindow {
             { id: "cut", label: qsTranslate("FinnOS", "Cut"), shortcut: "Ctrl+X" },
             { id: "copy", label: qsTranslate("FinnOS", "Copy"), shortcut: "Ctrl+C" },
             { id: "copy_path", label: qsTranslate("FinnOS", "Copy Path") },
+            { separator: true },
+            { id: "share_finnshare", label: qsTranslate("FinnOS", "Share with FinnShare"), icon: "internet" },
             { separator: true },
             { id: "properties", label: qsTranslate("FinnOS", "Get Info"), icon: "info" },
             { separator: true },
@@ -98,6 +101,8 @@ FinnApplicationWindow {
                 FilesCtrl.copySelected()
             } else if (act === "copy_path") {
                 FilesCtrl.copySelectedPath()
+            } else if (act === "share_finnshare") {
+                FilesCtrl.shareWithFinnShare()
             } else if (act === "properties") {
                 win.showInspector = true
             } else if (act === "delete") {
@@ -557,7 +562,7 @@ FinnApplicationWindow {
                         id: gridDelegate
                         width: GridView.view.cellWidth - 6
                         height: GridView.view.cellHeight - 6
-                        readonly property bool isSel: FilesCtrl.selectedIndex === index
+                        readonly property bool isSel: FilesCtrl.selectedPaths.indexOf(path) >= 0
                         readonly property string itemPath: path
                         readonly property bool itemIsDir: isDir
                         readonly property bool isDropTarget: win.isDraggingItem && isDir && win.dropTargetPath === path
@@ -688,7 +693,12 @@ FinnApplicationWindow {
                             property bool dragStarted: false
 
                             onPressed: function(mouse) {
-                                FilesCtrl.selectedIndex = index
+                                if (mouse.button === Qt.RightButton) {
+                                    if (!FilesCtrl.isSelected(path) || FilesCtrl.selectedCount <= 1)
+                                        FilesCtrl.selectIndex(index, false)
+                                } else {
+                                    FilesCtrl.selectIndex(index, (mouse.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0)
+                                }
                                 if (mouse.button === Qt.RightButton) {
                                     mouse.accepted = true
                                     win.openItemContextMenu(index, isDir, name, gMa, mouse.x, mouse.y)
@@ -841,7 +851,7 @@ FinnApplicationWindow {
                         delegate: Item {
                             width: ListView.view.width
                             height: 32
-                            readonly property bool isSel: FilesCtrl.selectedIndex === index
+                            readonly property bool isSel: FilesCtrl.selectedPaths.indexOf(path) >= 0
                             readonly property string itemPath: path
                             readonly property bool itemIsDir: isDir
                             readonly property bool isDropTarget: win.isDraggingItem && isDir && win.dropTargetPath === path
@@ -916,7 +926,12 @@ FinnApplicationWindow {
                                 property bool dragStarted: false
 
                                 onPressed: function(mouse) {
-                                    FilesCtrl.selectedIndex = index
+                                    if (mouse.button === Qt.RightButton) {
+                                        if (!FilesCtrl.isSelected(path) || FilesCtrl.selectedCount <= 1)
+                                            FilesCtrl.selectIndex(index, false)
+                                    } else {
+                                        FilesCtrl.selectIndex(index, (mouse.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0)
+                                    }
                                     if (mouse.button === Qt.RightButton) {
                                         mouse.accepted = true
                                         win.openItemContextMenu(index, isDir, name, rowMa, mouse.x, mouse.y)

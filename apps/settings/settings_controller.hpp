@@ -7,6 +7,7 @@
 
 #include <QFileSystemWatcher>
 #include <QHash>
+#include <QJsonObject>
 #include <QList>
 #include <QPointer>
 #include <QTimer>
@@ -255,14 +256,30 @@ class SettingsController : public QObject {
     Q_PROPERTY(QString finnShareMessage READ finnShareMessage NOTIFY finnShareChanged)
     Q_PROPERTY(QString finnShareAirDropSummary READ finnShareAirDropSummary NOTIFY finnShareChanged)
     Q_PROPERTY(bool finnShareAirDropChecked READ finnShareAirDropChecked NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirDropSupported READ finnShareAirDropSupported NOTIFY finnShareChanged)
     Q_PROPERTY(QString finnShareAirPlayActive READ finnShareAirPlayActive NOTIFY finnShareChanged)
     Q_PROPERTY(bool finnShareAirPlayMirrorAvailable READ finnShareAirPlayMirrorAvailable NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAirPlaySenderAvailable READ finnShareAirPlaySenderAvailable NOTIFY finnShareChanged)
     Q_PROPERTY(bool finnShareAirPlayAudioAvailable READ finnShareAirPlayAudioAvailable NOTIFY finnShareChanged)
     Q_PROPERTY(int finnShareRevision READ finnShareRevision NOTIFY finnShareChanged)
     Q_PROPERTY(bool finnShareBridgeReachable READ finnShareBridgeReachable NOTIFY finnShareChanged)
     Q_PROPERTY(bool finnSharePairingActive READ finnSharePairingActive NOTIFY finnShareChanged)
     Q_PROPERTY(int finnSharePairingPending READ finnSharePairingPending NOTIFY finnShareChanged)
     Q_PROPERTY(int finnShareBrowserSessions READ finnShareBrowserSessions NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareApiReachable READ finnShareApiReachable NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareEnabled READ finnShareEnabled NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareVisibleAtLockScreen READ finnShareVisibleAtLockScreen NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareBackgroundReceive READ finnShareBackgroundReceive NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareStartAtLogin READ finnShareStartAtLogin NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareBrowserQr READ finnShareBrowserQr NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareInternetP2p READ finnShareInternetP2p NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareRelayFallback READ finnShareRelayFallback NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareAutoAcceptPaired READ finnShareAutoAcceptPaired NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareOpenDownloadAfterTransfer READ finnShareOpenDownloadAfterTransfer NOTIFY finnShareChanged)
+    Q_PROPERTY(QVariantList finnSharePairedDevices READ finnSharePairedDevices NOTIFY finnShareChanged)
+    Q_PROPERTY(bool finnShareInternetAvailable READ finnShareInternetAvailable NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareInternetReason READ finnShareInternetReason NOTIFY finnShareChanged)
+    Q_PROPERTY(QString finnShareDiagnostics READ finnShareDiagnostics NOTIFY finnShareChanged)
 
 public:
     explicit SettingsController(QObject* parent = nullptr);
@@ -493,24 +510,42 @@ public:
     QString finnShareMessage() const { return finnshare_message_; }
     QString finnShareAirDropSummary() const { return finnshare_airdrop_summary_; }
     bool finnShareAirDropChecked() const { return finnshare_airdrop_checked_; }
+    bool finnShareAirDropSupported() const { return finnshare_airdrop_supported_; }
     QString finnShareAirPlayActive() const { return finnshare_airplay_active_; }
     bool finnShareAirPlayMirrorAvailable() const { return finnshare_airplay_mirror_; }
+    bool finnShareAirPlaySenderAvailable() const { return finnshare_airplay_sender_; }
     bool finnShareAirPlayAudioAvailable() const { return finnshare_airplay_audio_; }
     int finnShareRevision() const { return finnshare_revision_; }
     bool finnShareBridgeReachable() const { return finnshare_bridge_reachable_; }
     bool finnSharePairingActive() const { return finnshare_pairing_active_; }
     int finnSharePairingPending() const { return finnshare_pairing_pending_; }
     int finnShareBrowserSessions() const { return finnshare_browser_sessions_; }
+    bool finnShareApiReachable() const { return finnshare_api_reachable_; }
+    bool finnShareEnabled() const { return finnshare_enabled_; }
+    bool finnShareVisibleAtLockScreen() const { return finnshare_visible_lock_; }
+    bool finnShareBackgroundReceive() const { return finnshare_background_receive_; }
+    bool finnShareStartAtLogin() const { return finnshare_start_at_login_; }
+    bool finnShareBrowserQr() const { return finnshare_browser_qr_; }
+    bool finnShareInternetP2p() const { return finnshare_internet_p2p_; }
+    QString finnShareRelayFallback() const { return finnshare_relay_fallback_; }
+    bool finnShareAutoAcceptPaired() const { return finnshare_auto_accept_paired_; }
+    bool finnShareOpenDownloadAfterTransfer() const { return finnshare_open_download_; }
+    QVariantList finnSharePairedDevices() const { return finnshare_paired_devices_; }
+    bool finnShareInternetAvailable() const { return finnshare_internet_available_; }
+    QString finnShareInternetReason() const { return finnshare_internet_reason_; }
+    QString finnShareDiagnostics() const { return finnshare_diagnostics_; }
 
     Q_INVOKABLE void refreshFinnShare();
     Q_INVOKABLE void openFinnShare();
+    Q_INVOKABLE void openFinnShareAirPlay();
     Q_INVOKABLE void openFinnShareWeb();
     Q_INVOKABLE void setFinnShareServiceRunning(bool running);
-    Q_INVOKABLE void applyFinnShareSettings(const QString& alias, const QString& downloadDir,
-                                            const QStringList& prefer,
-                                            bool localsendEnabled, bool quickshareEnabled,
-                                            bool airdropEnabled, const QString& accept,
-                                            bool notifications, bool history);
+    Q_INVOKABLE void applyFinnShareSettings(const QVariantMap& settings);
+    Q_INVOKABLE void revokeFinnSharePaired(const QString& id);
+    Q_INVOKABLE void clearFinnShareHistory();
+    Q_INVOKABLE void openFinnShareDownloads();
+    Q_INVOKABLE void fetchFinnShareDiagnostics();
+    Q_INVOKABLE void exportFinnShareDiagnostics();
     Q_INVOKABLE void checkFinnShareAirDrop();
     Q_INVOKABLE void startFinnShareReceiver(const QString& profile);
     Q_INVOKABLE void stopFinnShareReceiver();
@@ -688,7 +723,7 @@ private:
     void probeWallpapers();
     void probeCompatRuntimes();
     void probeUpdateStatus();
-    void refreshFinnShareAirPlay();
+    void loadFinnShareSettings(const QJsonObject& root);
     void setFinnShareMessage(const QString& message);
     void loadPersistedSettings();
     void probeAccounts();
@@ -921,10 +956,28 @@ private:
     QString finnshare_message_;
     QString finnshare_airdrop_summary_;
     bool finnshare_airdrop_checked_ = false;
+    bool finnshare_airdrop_supported_ = true;
+    bool finnshare_airdrop_checking_ = false;
     QString finnshare_airplay_active_;
     bool finnshare_airplay_mirror_ = false;
+    bool finnshare_airplay_sender_ = false;
+    bool finnshare_export_after_diag_ = false;
     bool finnshare_airplay_audio_ = false;
     int finnshare_revision_ = 0;
+    bool finnshare_api_reachable_ = false;
+    bool finnshare_enabled_ = true;
+    bool finnshare_visible_lock_ = false;
+    bool finnshare_background_receive_ = true;
+    bool finnshare_start_at_login_ = true;
+    bool finnshare_browser_qr_ = true;
+    bool finnshare_internet_p2p_ = true;
+    QString finnshare_relay_fallback_ = QStringLiteral("ask");
+    bool finnshare_auto_accept_paired_ = false;
+    bool finnshare_open_download_ = false;
+    QVariantList finnshare_paired_devices_;
+    bool finnshare_internet_available_ = false;
+    QString finnshare_internet_reason_;
+    QString finnshare_diagnostics_;
     bool finnshare_bridge_reachable_ = false;
     bool finnshare_pairing_active_ = false;
     int finnshare_pairing_pending_ = 0;

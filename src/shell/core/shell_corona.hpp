@@ -299,6 +299,8 @@ public:
     Q_INVOKABLE void closeAllAppWindows(const QString& appId);
     Q_INVOKABLE void openTarget(const QString& target);
     Q_INVOKABLE void openSettings(const QString& pageId = {});
+    Q_INVOKABLE void openFinnShare(const QString& mode = {});
+    Q_INVOKABLE bool finnShareAirPlayAvailable() const;
     Q_INVOKABLE void activateWindow(const QString& windowId);
     Q_INVOKABLE void closeWindow(const QString& windowId);
     Q_INVOKABLE QString windowThumbUrl(const QString& windowId) const;

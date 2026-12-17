@@ -125,6 +125,12 @@ void FinnQmlApp::configureEnvironment(const QString& app_id) {
             }
         }
     }
+    // FinnOS sets QT_STYLE_OVERRIDE=finn for the Qt Widgets platform style.
+    // Qt Quick Controls interprets that name as a QML style and fails to import
+    // any file that uses QtQuick.Controls; QML apps use FinnUI instead.
+    if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == QLatin1String("finn")) {
+        qunsetenv("QT_STYLE_OVERRIDE");
+    }
     // Use Qt Quick Controls Basic style as lightweight zero-overhead base so
     // our custom FinnUI controls own every single pixel with minimal RAM.
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {

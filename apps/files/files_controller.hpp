@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QTimer>
 #include <QHash>
+#include <QSet>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -36,6 +37,8 @@ class FilesController : public QAbstractListModel {
     Q_PROPERTY(int itemCount READ itemCount NOTIFY entriesChanged)
     Q_PROPERTY(QVariantMap selectedItem READ selectedItem NOTIFY selectionChanged)
     Q_PROPERTY(int selectedIndex READ selectedIndex WRITE setSelectedIndex NOTIFY selectionChanged)
+    Q_PROPERTY(QStringList selectedPaths READ selectedPaths NOTIFY selectionChanged)
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
 
 public:
     enum Roles {
@@ -74,6 +77,8 @@ public:
     int itemCount() const { return entries_.size(); }
     int selectedIndex() const { return selected_index_; }
     void setSelectedIndex(int idx);
+    QStringList selectedPaths() const;
+    int selectedCount() const { return selected_paths_.size(); }
     QVariantMap selectedItem() const;
 
     Q_INVOKABLE void navigateTo(const QString& path);
@@ -95,6 +100,11 @@ public:
     Q_INVOKABLE void deleteSelected();
     Q_INVOKABLE void copySelectedPath();
     Q_INVOKABLE void setFolderStyle(const QString& path, const QString& colorHex, const QString& emblemName);
+    Q_INVOKABLE bool isSelected(const QString& path) const;
+    Q_INVOKABLE bool isIndexSelected(int idx) const;
+    Q_INVOKABLE void selectIndex(int idx, bool additive);
+    Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE void shareWithFinnShare();
 
 signals:
     void pathChanged();
@@ -148,6 +158,7 @@ private:
     QTimer has_items_timer_;
     QHash<QString, FolderStyle> folder_styles_;
     int selected_index_ = -1;
+    QSet<QString> selected_paths_;
 };
 
 }  // namespace finn::apps

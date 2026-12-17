@@ -19,6 +19,14 @@ class WidgetDialogTest(unittest.TestCase):
         header = (ROOT / "src" / "ui" / "qml" / "finn_qml_app.hpp").read_text()
         self.assertRegex(header, r"\bQApplication app_;")
 
+    def test_qml_apps_do_not_inherit_widget_style_as_quick_controls_style(self):
+        # QT_STYLE_OVERRIDE=finn in the session makes Qt Quick Controls look
+        # for a QML module named "finn"; FilesApp imports QtQuick.Controls.
+        source = (ROOT / "src" / "ui" / "qml" / "finn_qml_app.cpp").read_text()
+        self.assertIn('qEnvironmentVariable("QT_STYLE_OVERRIDE") == QLatin1String("finn")', source)
+        self.assertIn('qunsetenv("QT_STYLE_OVERRIDE")', source)
+        self.assertIn('qputenv("QT_QUICK_CONTROLS_STYLE", "Basic")', source)
+
 
 if __name__ == "__main__":
     unittest.main()

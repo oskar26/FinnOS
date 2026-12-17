@@ -197,7 +197,7 @@ FinnApplicationWindow {
             icon: (SettingsCtrl.wiredConnected && !SettingsCtrl.wifiAvailable && !SettingsCtrl.appleWifiPresent) ? "ethernet" : "globe",
             section: "network"
         })
-        items.push({ id: "finnshare", label: qsTranslate("FinnOS", "FinnShare"), icon: "internet", section: "network" })
+        items.push({ id: "finnshare", label: qsTranslate("FinnOS", "FinnShare"), icon: "finnshare", section: "network" })
         items.push({ id: "general", label: qsTranslate("FinnOS", "General"), icon: "cog", section: "system" })
         items.push({ id: "language", label: qsTranslate("FinnOS", "Language & Keyboard"), icon: "language-skill", section: "system" })
         items.push({ id: "mouse", label: qsTranslate("FinnOS", "Mouse & Touchpad"), icon: "mouse", section: "system" })

@@ -52,7 +52,7 @@ Item {
             netCard, btCard,
             mediaPrevBtn, mediaPlayBtn, mediaNextBtn,
             brightnessSlider, muteBtn, volumeSlider,
-            batteryPill, themeToggleBtn, finnshareBtn, appearanceBtn, settingsBtn
+            batteryPill, themeToggleBtn, shareBtn, airPlayBtn, appearanceBtn, settingsBtn
         ]
         const list = []
         for (let i = 0; i < candidates.length; ++i) {
@@ -757,19 +757,36 @@ Item {
                 }
 
                 FinnIconButton {
-                    id: finnshareBtn
-                    iconName: "internet"
+                    id: shareBtn
+                    iconName: "finnshare"
                     buttonSize: 32
                     iconSize: 19
-                    tooltipText: qsTranslate("FinnOS", "FinnShare")
+                    tooltipText: qsTranslate("FinnOS", "Share")
                     Accessible.role: Accessible.Button
-                    Accessible.name: qsTranslate("FinnOS", "FinnShare")
-                    Accessible.description: qsTranslate("FinnOS", "Open FinnShare Settings")
-                    Accessible.onPressAction: ShellCorona.openSettings("finnshare")
-                    Keys.onTabPressed: function(event) { root.moveFocus(finnshareBtn, 1); event.accepted = true }
-                    Keys.onBacktabPressed: function(event) { root.moveFocus(finnshareBtn, -1); event.accepted = true }
+                    Accessible.name: qsTranslate("FinnOS", "Share")
+                    Accessible.description: qsTranslate("FinnOS", "Open FinnShare")
+                    Accessible.onPressAction: ShellCorona.openFinnShare("")
+                    Keys.onTabPressed: function(event) { root.moveFocus(shareBtn, 1); event.accepted = true }
+                    Keys.onBacktabPressed: function(event) { root.moveFocus(shareBtn, -1); event.accepted = true }
                     Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
-                    onClicked: ShellCorona.openSettings("finnshare")
+                    onClicked: ShellCorona.openFinnShare("")
+                }
+
+                FinnIconButton {
+                    id: airPlayBtn
+                    visible: ShellCorona.finnShareAirPlayAvailable()
+                    iconName: "tv"
+                    buttonSize: 32
+                    iconSize: 19
+                    tooltipText: qsTranslate("FinnOS", "AirPlay")
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTranslate("FinnOS", "AirPlay")
+                    Accessible.description: qsTranslate("FinnOS", "Open FinnShare AirPlay")
+                    Accessible.onPressAction: ShellCorona.openFinnShare("airplay")
+                    Keys.onTabPressed: function(event) { root.moveFocus(airPlayBtn, 1); event.accepted = true }
+                    Keys.onBacktabPressed: function(event) { root.moveFocus(airPlayBtn, -1); event.accepted = true }
+                    Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
+                    onClicked: ShellCorona.openFinnShare("airplay")
                 }
 
                 FinnIconButton {

@@ -150,9 +150,78 @@ void FilesController::setSortBy(const QString& mode) {
 
 void FilesController::setSelectedIndex(int idx) {
     if (idx < -1 || idx >= entries_.size()) idx = -1;
-    if (idx == selected_index_) return;
+    selected_paths_.clear();
+    if (idx >= 0) selected_paths_.insert(entries_[idx].absoluteFilePath());
+    if (idx == selected_index_ && !selected_paths_.isEmpty()) return;
     selected_index_ = idx;
     emit selectionChanged();
+}
+
+QStringList FilesController::selectedPaths() const {
+    return QStringList(selected_paths_.begin(), selected_paths_.end());
+}
+
+bool FilesController::isSelected(const QString& path) const {
+    return selected_paths_.contains(path);
+}
+
+bool FilesController::isIndexSelected(int idx) const {
+    if (idx < 0 || idx >= entries_.size()) return false;
+    return selected_paths_.contains(entries_[idx].absoluteFilePath());
+}
+
+void FilesController::selectIndex(int idx, bool additive) {
+    if (idx < -1 || idx >= entries_.size()) idx = -1;
+    if (idx < 0) {
+        clearSelection();
+        return;
+    }
+    const QString path = entries_[idx].absoluteFilePath();
+    if (additive) {
+        if (selected_paths_.contains(path) && selected_paths_.size() > 1) {
+            selected_paths_.remove(path);
+            if (selected_index_ == idx) selected_index_ = -1;
+        } else {
+            selected_paths_.insert(path);
+            selected_index_ = idx;
+        }
+    } else {
+        selected_paths_.clear();
+        selected_paths_.insert(path);
+        selected_index_ = idx;
+    }
+    emit selectionChanged();
+}
+
+void FilesController::clearSelection() {
+    if (selected_paths_.isEmpty() && selected_index_ == -1) return;
+    selected_paths_.clear();
+    selected_index_ = -1;
+    emit selectionChanged();
+}
+
+void FilesController::shareWithFinnShare() {
+    QStringList paths = selectedPaths();
+    if (paths.isEmpty() && selected_index_ >= 0 && selected_index_ < entries_.size()) {
+        paths.append(entries_[selected_index_].absoluteFilePath());
+    }
+    if (paths.isEmpty()) {
+        emit toastRequested(QStringLiteral("Select files to share first."), QStringLiteral("info"));
+        return;
+    }
+    const QString ui = QStandardPaths::findExecutable(QStringLiteral("finn-share-ui"));
+    if (ui.isEmpty()) {
+        emit toastRequested(QStringLiteral("FinnShare is not installed."), QStringLiteral("error"));
+        return;
+    }
+    QStringList args{QStringLiteral("--share")};
+    args.append(paths);
+    if (!QProcess::startDetached(ui, args)) {
+        emit toastRequested(QStringLiteral("Could not open FinnShare."), QStringLiteral("error"));
+        return;
+    }
+    emit toastRequested(QStringLiteral("Opening FinnShare for %1 item(s)").arg(paths.size()),
+                        QStringLiteral("success"));
 }
 
 QVariantMap FilesController::selectedItem() const {
@@ -514,6 +583,7 @@ bool FilesController::moveItem(const QString& sourcePath, const QString& targetD
     }
     if (ok) {
         selected_index_ = -1;
+        selected_paths_.clear();
         refresh();
         emit toastRequested(QStringLiteral("Moved \"%1\" to \"%2\"").arg(src.fileName(), dstDir.fileName()),
                             QStringLiteral("success"));
@@ -541,6 +611,7 @@ void FilesController::deleteSelected() {
     }
     if (ok) {
         selected_index_ = -1;
+        selected_paths_.clear();
         refresh();
         emit toastRequested(QStringLiteral("Deleted \"%1\"").arg(fi.fileName()), QStringLiteral("info"));
     } else {
