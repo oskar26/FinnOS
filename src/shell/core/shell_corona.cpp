@@ -2455,8 +2455,13 @@ void ShellCorona::openFinnShare(const QString& mode) {
         return;
     }
     QStringList args;
-    if (mode.trimmed().toLower() == QLatin1String("airplay")) {
+    const QString action = mode.trimmed().toLower();
+    if (action == QLatin1String("airplay")) {
         args << QStringLiteral("--mode") << QStringLiteral("airplay");
+    } else if (action == QLatin1String("pair-show")) {
+        args << QStringLiteral("--pair-show");
+    } else if (action == QLatin1String("pair-enter")) {
+        args << QStringLiteral("--pair-enter");
     } else {
         args << QStringLiteral("--share");
     }

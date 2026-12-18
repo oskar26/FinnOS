@@ -4,6 +4,11 @@ import FinnUI 1.0
 // FinnShare configuration for FinnOS. FinnShare is a separate GPL package;
 // this page only talks to its local daemon API and systemd --user unit
 // through the MIT bridge in src/common/finnshare_integration.*.
+//
+// Everyday choices live on the page (sharing, device name, who can send,
+// where files go). Protocol order, relays, pairing, diagnostics and hardware
+// checks sit behind one Advanced disclosure so the page stays a normal
+// Settings page for standard users.
 Column {
     id: root
 
@@ -32,7 +37,11 @@ Column {
     property bool pendingSave: false
     property bool syncing: false
     property bool diagnosticsOpen: false
+    property bool advancedOpen: false
+    property bool editingName: false
     property int syncedRevision: -1
+
+    readonly property bool controlsEnabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
 
     function protocolName(id) {
         if (id === "quickshare") return qsTranslate("FinnOS", "Quick Share")
@@ -45,6 +54,10 @@ Column {
         if (profile === "mirror") return qsTranslate("FinnOS", "Screen and audio (UxPlay)")
         if (profile === "audio") return qsTranslate("FinnOS", "Audio only (Shairport Sync)")
         return qsTranslate("FinnOS", "No receiver active")
+    }
+
+    function deviceName() {
+        return draftAlias.length > 0 ? draftAlias : qsTranslate("FinnOS", "This device")
     }
 
     function protocolsText() {
@@ -83,6 +96,7 @@ Column {
         draftHistory = SettingsCtrl.finnShareHistory
         dirty = false
         pendingSave = false
+        editingName = false
         syncedRevision = SettingsCtrl.finnShareRevision
         syncing = false
     }
@@ -104,6 +118,7 @@ Column {
     function save() {
         pendingSave = true
         dirty = false
+        editingName = false
         SettingsCtrl.applyFinnShareSettings({
             alias: draftAlias,
             downloadDir: draftDownloadDir,
@@ -159,83 +174,252 @@ Column {
         }
     }
 
+    // ---- Device banner: the one thing to look at first ------------------
+    FinnGlassPanel {
+        visible: SettingsCtrl.finnShareInstalled
+        width: parent.width
+        height: 92
+        radius: FinnTheme.radiusSm
+        fillColor: FinnTheme.tile
+        borderColor: FinnTheme.hair
+        borderWidth: 1
+        specularRim: false
+
+        Row {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 14
+
+            FinnSquircle {
+                width: 42
+                height: 42
+                radius: 12
+                anchors.verticalCenter: parent.verticalCenter
+                color: FinnTheme.withAlpha(FinnTheme.accent, 0.12)
+                borderWidth: 0
+
+                FinnIcon {
+                    anchors.centerIn: parent
+                    name: "finnshare"
+                    size: 22
+                    tint: FinnTheme.accent
+                }
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - 42 - shareNowBtn.width - parent.spacing * 2)
+                spacing: 4
+
+                Text {
+                    width: parent.width
+                    text: root.deviceName()
+                    textFormat: Text.PlainText
+                    color: FinnTheme.ink
+                    font.family: FinnTheme.fontFamily
+                    font.pixelSize: 16
+                    font.weight: Font.Normal
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    width: parent.width
+                    text: root.draftEnabled
+                        ? qsTranslate("FinnOS", "Sharing is on · Visible to devices nearby")
+                        : qsTranslate("FinnOS", "Sharing is off")
+                    textFormat: Text.PlainText
+                    color: FinnTheme.dim
+                    font.family: FinnTheme.fontFamily
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+            }
+
+            FinnButton {
+                id: shareNowBtn
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTranslate("FinnOS", "Share files")
+                variant: "primary"
+                enabled: !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.openFinnShare()
+            }
+        }
+    }
+
     SettingsSection {
         visible: SettingsCtrl.finnShareInstalled
-        title: qsTranslate("FinnOS", "Overview")
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "Sharing")
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Sharing")
-            subtitle: qsTranslate("FinnOS", "Open the native share dialog to pick files and devices")
-            showDivider: true
+            title: qsTranslate("FinnOS", "Nearby sharing")
+            subtitle: qsTranslate("FinnOS", "Allow devices close to you to find this device")
+
+            FinnToggle {
+                checked: root.draftEnabled
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTranslate("FinnOS", "Nearby sharing")
+                Accessible.checked: root.draftEnabled
+                onToggled: (v) => {
+                    root.draftEnabled = v
+                    root.touch()
+                }
+            }
+        }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Device name")
+            subtitle: root.editingName
+                ? qsTranslate("FinnOS", "Shown to other devices around you")
+                : qsTranslate("FinnOS", "What other people see when they find you")
+            showDivider: false
 
             Row {
                 spacing: 6
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Share now")
-                    variant: "primary"
-                    implicitHeight: 26
-                    enabled: !SettingsCtrl.finnShareBusy
-                    onClicked: SettingsCtrl.openFinnShare()
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    visible: !root.editingName
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.draftAlias
+                    color: FinnTheme.dim
+                    font.family: FinnTheme.fontFamily
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                    width: Math.min(implicitWidth, 180)
                 }
+
+                SettingsTextField {
+                    id: aliasField
+                    visible: root.editingName
+                    width: 170
+                    placeholder: qsTranslate("FinnOS", "Name shown to nearby devices")
+                    onTextChanged: {
+                        root.draftAlias = text
+                        root.touch()
+                    }
+                }
+
+                FinnIconButton {
+                    visible: !root.editingName
+                    iconName: "edit-01"
+                    buttonSize: 26
+                    iconSize: 14
+                    tooltipText: qsTranslate("FinnOS", "Rename device")
+                    onClicked: root.editingName = true
+                }
+
                 FinnButton {
-                    text: qsTranslate("FinnOS", "Diagnose")
+                    visible: root.editingName
+                    text: qsTranslate("FinnOS", "Done")
                     implicitHeight: 26
-                    enabled: !SettingsCtrl.finnShareBusy
+                    onClicked: root.editingName = false
+                }
+            }
+        }
+    }
+
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "Who can send files")
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Phones & tablets")
+            subtitle: qsTranslate("FinnOS", "Quick Share · Samsung, Pixel and other Android phones")
+
+            FinnToggle {
+                checked: root.draftQuickShare
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTranslate("FinnOS", "Quick Share")
+                Accessible.checked: root.draftQuickShare
+                onToggled: (v) => {
+                    root.draftQuickShare = v
+                    root.touch()
+                }
+            }
+        }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Apple devices")
+            subtitle: SettingsCtrl.finnShareAirDropChecked && !SettingsCtrl.finnShareAirDropSupported
+                ? qsTranslate("FinnOS", "AirDrop is not supported on this hardware")
+                : qsTranslate("FinnOS", "AirDrop · iPhone, iPad and Mac")
+
+            FinnToggle {
+                checked: root.draftAirDrop
+                enabled: root.draftAirDrop || SettingsCtrl.finnShareAirDropSupported
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTranslate("FinnOS", "AirDrop")
+                Accessible.checked: root.draftAirDrop
+                onToggled: (v) => {
+                    root.draftAirDrop = v
+                    root.touch()
+                }
+            }
+        }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Any device")
+            subtitle: qsTranslate("FinnOS", "LocalSend · Linux, Windows and older devices")
+            showDivider: false
+
+            FinnToggle {
+                checked: root.draftLocalSend
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTranslate("FinnOS", "LocalSend")
+                Accessible.checked: root.draftLocalSend
+                onToggled: (v) => {
+                    root.draftLocalSend = v
+                    root.touch()
+                }
+            }
+        }
+    }
+
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "When receiving")
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Incoming files")
+            subtitle: qsTranslate("FinnOS", "Ask each time, or save automatically")
+
+            Row {
+                spacing: 4
+                anchors.verticalCenter: parent.verticalCenter
+
+                FinnButton {
+                    text: qsTranslate("FinnOS", "Ask first")
+                    checked: root.draftAccept === "ask"
+                    implicitHeight: 24
                     onClicked: {
-                        root.diagnosticsOpen = true
-                        SettingsCtrl.fetchFinnShareDiagnostics()
+                        root.draftAccept = "ask"
+                        root.touch()
+                    }
+                }
+
+                FinnButton {
+                    text: qsTranslate("FinnOS", "Always")
+                    checked: root.draftAccept === "all"
+                    implicitHeight: 24
+                    onClicked: {
+                        root.draftAccept = "all"
+                        root.touch()
                     }
                 }
             }
         }
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Background service")
-            subtitle: !SettingsCtrl.finnShareUnitInstalled
-                ? qsTranslate("FinnOS", "Service unit is not installed")
-                : (SettingsCtrl.finnShareServiceActive
-                    ? qsTranslate("FinnOS", "Running")
-                    : qsTranslate("FinnOS", "Stopped"))
-
-            FinnButton {
-                text: SettingsCtrl.finnShareServiceActive
-                    ? qsTranslate("FinnOS", "Stop")
-                    : qsTranslate("FinnOS", "Start")
-                implicitHeight: 26
-                enabled: SettingsCtrl.finnShareUnitInstalled && !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.setFinnShareServiceRunning(!SettingsCtrl.finnShareServiceActive)
-            }
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Local service")
-            subtitle: SettingsCtrl.finnShareApiReachable
-                ? qsTranslate("FinnOS", "Connected")
-                : qsTranslate("FinnOS", "Not reachable")
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Refresh")
-                implicitHeight: 26
-                enabled: !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.refreshFinnShare()
-            }
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Active protocols")
-            subtitle: root.protocolsText()
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Paired devices")
-            subtitle: SettingsCtrl.finnSharePairedDevices.length > 0
-                ? qsTranslate("FinnOS", "%1 paired device(s)").arg(SettingsCtrl.finnSharePairedDevices.length)
-                : qsTranslate("FinnOS", "No paired devices")
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Download folder")
-            subtitle: SettingsCtrl.finnShareDownloadDir
+            title: qsTranslate("FinnOS", "Save to")
+            subtitle: root.draftDownloadDir.length > 0
+                ? root.draftDownloadDir
+                : (SettingsCtrl.finnShareDownloadDir.length > 0
+                    ? SettingsCtrl.finnShareDownloadDir
+                    : "~/Downloads/finnshare")
             showDivider: false
 
             FinnButton {
@@ -249,48 +433,62 @@ Column {
 
     SettingsSection {
         visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
-        title: qsTranslate("FinnOS", "General")
+        title: qsTranslate("FinnOS", "AirPlay & advanced")
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Enable FinnShare")
-            subtitle: qsTranslate("FinnOS", "Main switch for local visibility; the service stays reachable for settings")
+            title: "AirPlay"
+            subtitle: qsTranslate("FinnOS", "Send or receive screen and audio with Apple devices")
 
-            FinnToggle {
-                checked: root.draftEnabled
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: qsTranslate("FinnOS", "Enable FinnShare")
-                Accessible.checked: root.draftEnabled
-                onToggled: (v) => {
-                    root.draftEnabled = v
-                    root.touch()
+            Row {
+                spacing: 8
+                anchors.verticalCenter: parent.verticalCenter
+
+                FinnBadge {
+                    readonly property bool airPlayReady: SettingsCtrl.finnShareAirPlaySenderAvailable
+                        || SettingsCtrl.finnShareAirPlayMirrorAvailable
+                        || SettingsCtrl.finnShareAirPlayAudioAvailable
+                    text: airPlayReady
+                        ? qsTranslate("FinnOS", "Ready")
+                        : qsTranslate("FinnOS", "Not available")
+                    tone: airPlayReady ? "success" : "warning"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                FinnButton {
+                    text: qsTranslate("FinnOS", "Open AirPlay")
+                    implicitHeight: 26
+                    enabled: (SettingsCtrl.finnShareAirPlaySenderAvailable
+                        || SettingsCtrl.finnShareAirPlayMirrorAvailable
+                        || SettingsCtrl.finnShareAirPlayAudioAvailable)
+                        && !SettingsCtrl.finnShareBusy
+                    onClicked: SettingsCtrl.openFinnShareAirPlay()
                 }
             }
         }
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Device name")
-            SettingsTextField {
-                id: aliasField
-                placeholder: qsTranslate("FinnOS", "Name shown to nearby devices")
-                onTextChanged: {
-                    root.draftAlias = text
-                    root.touch()
-                }
-            }
-        }
+            title: qsTranslate("FinnOS", "Advanced")
+            subtitle: qsTranslate("FinnOS", "Protocol priority, background receiving, relays, paired devices, diagnostics")
+            showDivider: false
 
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Download folder")
-            SettingsTextField {
-                id: downloadField
-                placeholder: "~/Downloads/finnshare"
-                onTextChanged: {
-                    root.draftDownloadDir = text
-                    root.touch()
-                }
+            FinnIconButton {
+                iconName: "chevron-right"
+                buttonSize: 26
+                iconSize: 14
+                rotation: root.advancedOpen ? 90 : 0
+                tooltipText: root.advancedOpen
+                    ? qsTranslate("FinnOS", "Hide advanced settings")
+                    : qsTranslate("FinnOS", "Show advanced settings")
+                onClicked: root.advancedOpen = !root.advancedOpen
             }
         }
+    }
+
+    // ---- Advanced: every remaining control, folded away by default ------
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "Background & startup")
 
         SettingsRow {
             title: qsTranslate("FinnOS", "Receive in the background")
@@ -327,7 +525,6 @@ Column {
         SettingsRow {
             title: qsTranslate("FinnOS", "Visible at lock screen")
             subtitle: qsTranslate("FinnOS", "Off by default: offers are not accepted while the screen is locked")
-            showDivider: false
 
             FinnToggle {
                 checked: root.draftVisibleAtLockScreen
@@ -340,63 +537,61 @@ Column {
                 }
             }
         }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Download folder")
+            showDivider: false
+
+            SettingsTextField {
+                id: downloadField
+                width: 190
+                placeholder: "~/Downloads/finnshare"
+                onTextChanged: {
+                    root.draftDownloadDir = text
+                    root.touch()
+                }
+            }
+        }
     }
 
     SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
-        title: qsTranslate("FinnOS", "Protocols")
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "Protocol priority")
 
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Quick Share")
-            subtitle: qsTranslate("FinnOS", "Android and Samsung phones; LAN transfer, Bluetooth can wake devices")
+        Repeater {
+            model: root.preferOrder
+            delegate: SettingsRow {
+                title: root.protocolName(modelData)
+                subtitle: qsTranslate("FinnOS", "Priority %1").arg(index + 1)
+                showDivider: index < root.preferOrder.length - 1
 
-            FinnToggle {
-                checked: root.draftQuickShare
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: qsTranslate("FinnOS", "Quick Share")
-                Accessible.checked: root.draftQuickShare
-                onToggled: (v) => {
-                    root.draftQuickShare = v
-                    root.touch()
+                Row {
+                    spacing: 4
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "Up")
+                        implicitHeight: 24
+                        enabled: index > 0
+                        onClicked: root.moveProtocol(index, -1)
+                    }
+
+                    FinnButton {
+                        text: qsTranslate("FinnOS", "Down")
+                        implicitHeight: 24
+                        enabled: index < root.preferOrder.length - 1
+                        onClicked: root.moveProtocol(index, 1)
+                    }
                 }
             }
         }
+    }
 
-        SettingsRow {
-            title: qsTranslate("FinnOS", "LocalSend")
-            subtitle: qsTranslate("FinnOS", "LAN fallback for phones, Macs and PCs")
-
-            FinnToggle {
-                checked: root.draftLocalSend
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: qsTranslate("FinnOS", "LocalSend")
-                Accessible.checked: root.draftLocalSend
-                onToggled: (v) => {
-                    root.draftLocalSend = v
-                    root.touch()
-                }
-            }
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "AirDrop")
-            subtitle: SettingsCtrl.finnShareAirDropChecked && !SettingsCtrl.finnShareAirDropSupported
-                ? qsTranslate("FinnOS", "AirDrop is not supported on this hardware")
-                : qsTranslate("FinnOS", "Apple devices through Owly; needs supported Wi-Fi/AWDL hardware")
-
-            FinnToggle {
-                checked: root.draftAirDrop
-                enabled: root.draftAirDrop || SettingsCtrl.finnShareAirDropSupported
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: qsTranslate("FinnOS", "AirDrop")
-                Accessible.checked: root.draftAirDrop
-                onToggled: (v) => {
-                    root.draftAirDrop = v
-                    root.touch()
-                }
-            }
-        }
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        enabled: root.controlsEnabled
+        title: qsTranslate("FinnOS", "Internet P2P and paired devices")
 
         SettingsRow {
             title: qsTranslate("FinnOS", "Internet P2P")
@@ -419,97 +614,48 @@ Column {
         }
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Browser download via QR code")
-            subtitle: qsTranslate("FinnOS", "Offer files for download in a phone browser with QR code and PIN")
-            showDivider: false
-
-            FinnToggle {
-                checked: root.draftBrowserQr
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: qsTranslate("FinnOS", "Browser download via QR code")
-                Accessible.checked: root.draftBrowserQr
-                onToggled: (v) => {
-                    root.draftBrowserQr = v
-                    root.touch()
-                }
-            }
-        }
-    }
-
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
-        title: qsTranslate("FinnOS", "Protocol priority")
-
-        SettingsRow {
-            title: root.protocolName(root.preferOrder[0])
-            subtitle: qsTranslate("FinnOS", "Priority %1").arg(1)
+            title: qsTranslate("FinnOS", "Relay fallback")
+            subtitle: qsTranslate("FinnOS", "Never switch silently: ask, disable or allow for paired devices")
 
             Row {
                 spacing: 4
+                anchors.verticalCenter: parent.verticalCenter
+
                 FinnButton {
-                    text: qsTranslate("FinnOS", "Up")
-                    implicitHeight: 26
-                    enabled: false
+                    text: qsTranslate("FinnOS", "Ask")
+                    checked: root.draftRelayFallback === "ask"
+                    implicitHeight: 24
+                    onClicked: {
+                        root.draftRelayFallback = "ask"
+                        root.touch()
+                    }
                 }
+
                 FinnButton {
-                    text: qsTranslate("FinnOS", "Down")
-                    implicitHeight: 26
-                    enabled: root.preferOrder.length > 1
-                    onClicked: root.moveProtocol(0, 1)
+                    text: qsTranslate("FinnOS", "Never")
+                    checked: root.draftRelayFallback === "never"
+                    implicitHeight: 24
+                    onClicked: {
+                        root.draftRelayFallback = "never"
+                        root.touch()
+                    }
+                }
+
+                FinnButton {
+                    text: qsTranslate("FinnOS", "Paired")
+                    checked: root.draftRelayFallback === "paired"
+                    implicitHeight: 24
+                    onClicked: {
+                        root.draftRelayFallback = "paired"
+                        root.touch()
+                    }
                 }
             }
         }
-
-        SettingsRow {
-            title: root.protocolName(root.preferOrder[1])
-            subtitle: qsTranslate("FinnOS", "Priority %1").arg(2)
-
-            Row {
-                spacing: 4
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Up")
-                    implicitHeight: 26
-                    onClicked: root.moveProtocol(1, -1)
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Down")
-                    implicitHeight: 26
-                    enabled: root.preferOrder.length > 2
-                    onClicked: root.moveProtocol(1, 1)
-                }
-            }
-        }
-
-        SettingsRow {
-            title: root.protocolName(root.preferOrder[2])
-            subtitle: qsTranslate("FinnOS", "Priority %1").arg(3)
-            showDivider: false
-
-            Row {
-                spacing: 4
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Up")
-                    implicitHeight: 26
-                    onClicked: root.moveProtocol(2, -1)
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Down")
-                    implicitHeight: 26
-                    enabled: false
-                }
-            }
-        }
-    }
-
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
-        title: qsTranslate("FinnOS", "Internet P2P and paired devices")
 
         SettingsRow {
             title: qsTranslate("FinnOS", "Pair with another device")
-            subtitle: qsTranslate("FinnOS", "Show a 6-digit code and QR in the FinnShare dialog, or enter the other device's code")
+            subtitle: qsTranslate("FinnOS", "Show a one-time code and QR in the FinnShare dialog")
 
             FinnButton {
                 text: qsTranslate("FinnOS", "Open pairing")
@@ -520,46 +666,14 @@ Column {
         }
 
         SettingsRow {
-            title: qsTranslate("FinnOS", "Relay fallback")
-            subtitle: qsTranslate("FinnOS", "Never switch silently: ask, disable or allow for paired devices")
-
-            Row {
-                spacing: 6
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Ask")
-                    checked: root.draftRelayFallback === "ask"
-                    implicitHeight: 26
-                    onClicked: {
-                        root.draftRelayFallback = "ask"
-                        root.touch()
-                    }
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Never")
-                    checked: root.draftRelayFallback === "never"
-                    implicitHeight: 26
-                    onClicked: {
-                        root.draftRelayFallback = "never"
-                        root.touch()
-                    }
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Paired")
-                    checked: root.draftRelayFallback === "paired"
-                    implicitHeight: 26
-                    onClicked: {
-                        root.draftRelayFallback = "paired"
-                        root.touch()
-                    }
-                }
-            }
-        }
-
-        SettingsRow {
             visible: SettingsCtrl.finnSharePairedDevices.length === 0
             title: qsTranslate("FinnOS", "No paired devices")
             subtitle: qsTranslate("FinnOS", "Pair devices with a one-time code in the web interface or P2P dialog")
-            showDivider: false
+
+            Text {
+                text: ""
+                visible: false
+            }
         }
 
         Repeater {
@@ -568,7 +682,6 @@ Column {
                 title: modelData.name
                 subtitle: (modelData.protocol || "wireweave") + " · "
                     + String(modelData.fingerprint || "").slice(0, 18)
-                showDivider: index < SettingsCtrl.finnSharePairedDevices.length - 1
 
                 FinnButton {
                     text: qsTranslate("FinnOS", "Remove")
@@ -586,144 +699,9 @@ Column {
     }
 
     SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        title: qsTranslate("FinnOS", "AirDrop hardware")
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Hardware status")
-            subtitle: SettingsCtrl.finnShareAirDropChecked
-                ? SettingsCtrl.finnShareAirDropSummary
-                : qsTranslate("FinnOS", "Not checked yet")
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Check")
-                implicitHeight: 26
-                enabled: !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.checkFinnShareAirDrop()
-            }
-        }
-
-        Item {
-            width: parent.width
-            height: airDropNote.implicitHeight + 20
-            Text {
-                id: airDropNote
-                x: 14
-                y: 10
-                width: parent.width - 28
-                text: qsTranslate("FinnOS", "The check is read-only and does not change Wi-Fi or radio settings.")
-                wrapMode: Text.Wrap
-                color: FinnTheme.dim
-                font.family: FinnTheme.fontFamily
-                font.pixelSize: 12
-                lineHeight: 16
-                lineHeightMode: Text.FixedHeight
-            }
-        }
-    }
-
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        title: qsTranslate("FinnOS", "AirPlay sender")
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Send screen or audio to AirPlay devices")
-            subtitle: SettingsCtrl.finnShareAirPlaySenderAvailable
-                ? qsTranslate("FinnOS", "Screen mirroring (DoubleTake) and audio (RAOP)")
-                : qsTranslate("FinnOS", "No AirPlay sender engine installed")
-            showDivider: false
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Open AirPlay")
-                implicitHeight: 26
-                enabled: SettingsCtrl.finnShareAirPlaySenderAvailable && !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.openFinnShareAirPlay()
-            }
-        }
-    }
-
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        title: qsTranslate("FinnOS", "AirPlay receiver")
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Receive screen and audio")
-            subtitle: SettingsCtrl.finnShareAirPlayMirrorAvailable
-                ? qsTranslate("FinnOS", "UxPlay (beta)")
-                : qsTranslate("FinnOS", "UxPlay is not installed")
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Start")
-                implicitHeight: 26
-                enabled: SettingsCtrl.finnShareAirPlayMirrorAvailable
-                    && SettingsCtrl.finnShareAirPlayActive.length === 0
-                    && !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.startFinnShareReceiver("mirror")
-            }
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Receive audio only")
-            subtitle: SettingsCtrl.finnShareAirPlayAudioAvailable
-                ? qsTranslate("FinnOS", "Shairport Sync (beta)")
-                : qsTranslate("FinnOS", "Shairport Sync is not installed")
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Start")
-                implicitHeight: 26
-                enabled: SettingsCtrl.finnShareAirPlayAudioAvailable
-                    && SettingsCtrl.finnShareAirPlayActive.length === 0
-                    && !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.startFinnShareReceiver("audio")
-            }
-        }
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Active receiver")
-            subtitle: root.receiverName(SettingsCtrl.finnShareAirPlayActive)
-            showDivider: false
-
-            FinnButton {
-                text: qsTranslate("FinnOS", "Stop")
-                implicitHeight: 26
-                enabled: SettingsCtrl.finnShareAirPlayActive.length > 0
-                    && !SettingsCtrl.finnShareBusy
-                onClicked: SettingsCtrl.stopFinnShareReceiver()
-            }
-        }
-    }
-
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        enabled: root.controlsEnabled
         title: qsTranslate("FinnOS", "Privacy and files")
-
-        SettingsRow {
-            title: qsTranslate("FinnOS", "Incoming files")
-            subtitle: qsTranslate("FinnOS", "Ask before saving each offer, or accept automatically")
-
-            Row {
-                spacing: 6
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Ask")
-                    checked: root.draftAccept === "ask"
-                    implicitHeight: 26
-                    onClicked: {
-                        root.draftAccept = "ask"
-                        root.touch()
-                    }
-                }
-                FinnButton {
-                    text: qsTranslate("FinnOS", "Accept all")
-                    checked: root.draftAccept === "all"
-                    implicitHeight: 26
-                    onClicked: {
-                        root.draftAccept = "all"
-                        root.touch()
-                    }
-                }
-            }
-        }
 
         SettingsRow {
             title: qsTranslate("FinnOS", "Accept from paired devices")
@@ -776,7 +754,6 @@ Column {
         SettingsRow {
             title: qsTranslate("FinnOS", "Open download folder after transfer")
             subtitle: qsTranslate("FinnOS", "Off by default; opens the folder after a received file")
-            showDivider: false
 
             FinnToggle {
                 checked: root.draftOpenDownloadAfterTransfer
@@ -789,11 +766,22 @@ Column {
                 }
             }
         }
-    }
 
-    SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        title: qsTranslate("FinnOS", "Web and browser")
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Browser download via QR code")
+            subtitle: qsTranslate("FinnOS", "Offer files for download in a phone browser with QR code and PIN")
+
+            FinnToggle {
+                checked: root.draftBrowserQr
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTranslate("FinnOS", "Browser download via QR code")
+                Accessible.checked: root.draftBrowserQr
+                onToggled: (v) => {
+                    root.draftBrowserQr = v
+                    root.touch()
+                }
+            }
+        }
 
         SettingsRow {
             title: qsTranslate("FinnOS", "Web interface")
@@ -822,8 +810,111 @@ Column {
     }
 
     SettingsSection {
-        visible: SettingsCtrl.finnShareInstalled
-        enabled: SettingsCtrl.finnShareApiReachable && !SettingsCtrl.finnShareBusy
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        title: qsTranslate("FinnOS", "AirDrop hardware")
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Hardware status")
+            subtitle: SettingsCtrl.finnShareAirDropChecked
+                ? SettingsCtrl.finnShareAirDropSummary
+                : qsTranslate("FinnOS", "Not checked yet")
+            showDivider: false
+
+            FinnButton {
+                text: qsTranslate("FinnOS", "Check")
+                implicitHeight: 26
+                enabled: !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.checkFinnShareAirDrop()
+            }
+        }
+
+        Text {
+            width: parent.width - 28
+            x: 14
+            y: 8
+            text: qsTranslate("FinnOS", "The check is read-only and does not change Wi-Fi or radio settings.")
+            wrapMode: Text.Wrap
+            color: FinnTheme.dim
+            font.family: FinnTheme.fontFamily
+            font.pixelSize: 12
+            lineHeight: 16
+            lineHeightMode: Text.FixedHeight
+        }
+    }
+
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        title: "AirPlay sender"
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Send screen or audio to AirPlay devices")
+            subtitle: SettingsCtrl.finnShareAirPlaySenderAvailable
+                ? qsTranslate("FinnOS", "Screen mirroring (DoubleTake) and audio (RAOP)")
+                : qsTranslate("FinnOS", "No AirPlay sender engine installed")
+            showDivider: false
+
+            FinnButton {
+                text: qsTranslate("FinnOS", "Open AirPlay")
+                implicitHeight: 26
+                enabled: SettingsCtrl.finnShareAirPlaySenderAvailable && !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.openFinnShareAirPlay()
+            }
+        }
+    }
+
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
+        title: qsTranslate("FinnOS", "AirPlay receiver")
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Receive screen and audio")
+            subtitle: SettingsCtrl.finnShareAirPlayMirrorAvailable
+                ? qsTranslate("FinnOS", "UxPlay (beta)")
+                : qsTranslate("FinnOS", "UxPlay is not installed")
+
+            FinnButton {
+                text: qsTranslate("FinnOS", "Start")
+                implicitHeight: 26
+                enabled: SettingsCtrl.finnShareAirPlayMirrorAvailable
+                    && SettingsCtrl.finnShareAirPlayActive.length === 0
+                    && !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.startFinnShareReceiver("mirror")
+            }
+        }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Receive audio only")
+            subtitle: SettingsCtrl.finnShareAirPlayAudioAvailable
+                ? qsTranslate("FinnOS", "Shairport Sync (beta)")
+                : qsTranslate("FinnOS", "Shairport Sync is not installed")
+
+            FinnButton {
+                text: qsTranslate("FinnOS", "Start")
+                implicitHeight: 26
+                enabled: SettingsCtrl.finnShareAirPlayAudioAvailable
+                    && SettingsCtrl.finnShareAirPlayActive.length === 0
+                    && !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.startFinnShareReceiver("audio")
+            }
+        }
+
+        SettingsRow {
+            title: qsTranslate("FinnOS", "Active receiver")
+            subtitle: root.receiverName(SettingsCtrl.finnShareAirPlayActive)
+            showDivider: false
+
+            FinnButton {
+                text: qsTranslate("FinnOS", "Stop")
+                implicitHeight: 26
+                enabled: SettingsCtrl.finnShareAirPlayActive.length > 0
+                    && !SettingsCtrl.finnShareBusy
+                onClicked: SettingsCtrl.stopFinnShareReceiver()
+            }
+        }
+    }
+
+    SettingsSection {
+        visible: SettingsCtrl.finnShareInstalled && root.advancedOpen
         title: qsTranslate("FinnOS", "Diagnostics and history")
 
         SettingsRow {
@@ -832,22 +923,26 @@ Column {
             showDivider: false
 
             Row {
-                spacing: 6
+                spacing: 4
+                anchors.verticalCenter: parent.verticalCenter
+
                 FinnButton {
                     text: qsTranslate("FinnOS", "Clear history")
-                    implicitHeight: 26
+                    implicitHeight: 24
                     onClicked: SettingsCtrl.clearFinnShareHistory()
                 }
+
                 FinnButton {
                     text: qsTranslate("FinnOS", "Export report")
-                    implicitHeight: 26
+                    implicitHeight: 24
                     onClicked: SettingsCtrl.exportFinnShareDiagnostics()
                 }
+
                 FinnButton {
                     text: root.diagnosticsOpen
                         ? qsTranslate("FinnOS", "Hide")
                         : qsTranslate("FinnOS", "Show")
-                    implicitHeight: 26
+                    implicitHeight: 24
                     onClicked: {
                         root.diagnosticsOpen = !root.diagnosticsOpen
                         if (root.diagnosticsOpen) SettingsCtrl.fetchFinnShareDiagnostics()
@@ -873,6 +968,7 @@ Column {
         }
     }
 
+    // ---- Unsaved changes bar --------------------------------------------
     Item {
         visible: SettingsCtrl.finnShareInstalled
         width: parent.width
@@ -886,7 +982,7 @@ Column {
 
             FinnButton {
                 text: qsTranslate("FinnOS", "Discard")
-                implicitHeight: 26
+                implicitHeight: 28
                 enabled: root.dirty && !SettingsCtrl.finnShareBusy
                 onClicked: root.syncFromController()
             }
@@ -896,7 +992,7 @@ Column {
                     ? qsTranslate("FinnOS", "Saving…")
                     : qsTranslate("FinnOS", "Save changes")
                 variant: "primary"
-                implicitHeight: 26
+                implicitHeight: 28
                 enabled: root.dirty && !SettingsCtrl.finnShareBusy
                     && SettingsCtrl.finnShareApiReachable
                 onClicked: root.save()

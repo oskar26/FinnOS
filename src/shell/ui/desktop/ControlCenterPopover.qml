@@ -10,6 +10,7 @@ import FinnUI 1.0
 Item {
     id: root
     property bool shown: false
+    property bool shareMenuOpen: false
 
     readonly property color hoverClear: FinnTheme.withAlpha(FinnTheme.surfaceHover, 0.0)
     readonly property int brightnessPct: ShellCorona.brightnessAvailable
@@ -769,7 +770,7 @@ Item {
                     Keys.onTabPressed: function(event) { root.moveFocus(shareBtn, 1); event.accepted = true }
                     Keys.onBacktabPressed: function(event) { root.moveFocus(shareBtn, -1); event.accepted = true }
                     Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
-                    onClicked: ShellCorona.openFinnShare("")
+                    onClicked: root.shareMenuOpen = !root.shareMenuOpen
                 }
 
                 FinnIconButton {
@@ -819,6 +820,101 @@ Item {
                     Keys.onBacktabPressed: function(event) { root.moveFocus(settingsBtn, -1); event.accepted = true }
                     Keys.onEscapePressed: function(event) { ShellCorona.closePanels(); event.accepted = true }
                     onClicked: ShellCorona.openSettings()
+                }
+            }
+        }
+    }
+
+    FinnGlassPanel {
+        id: shareMenu
+        visible: root.shareMenuOpen && root.shown
+        x: root.width - width - 36
+        y: -height - 10
+        width: 208
+        height: shareMenuCol.implicitHeight + 12
+        radius: 14
+        fillColor: FinnTheme.dark ? FinnTheme.withAlpha("#1B202B", 0.94) : FinnTheme.withAlpha("#FFFFFF", 0.94)
+        borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.10)
+        borderWidth: 1
+        shadow: true
+        outerShadow: true
+        backdropBlur: !ShellCorona.waylandSession
+        Keys.onEscapePressed: function(event) { root.shareMenuOpen = false; shareBtn.forceActiveFocus(); event.accepted = true }
+
+        Column {
+            id: shareMenuCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 6
+            spacing: 2
+
+            Repeater {
+                model: [
+                    { kind: "files", icon: "folder-plus", mode: "" },
+                    { kind: "show", icon: "grid", mode: "pair-show" },
+                    { kind: "enter", icon: "keyboard", mode: "pair-enter" },
+                    { kind: "open", icon: "forward", mode: "" }
+                ]
+                delegate: Rectangle {
+                    id: shareAction
+                    readonly property string label: modelData.kind === "files"
+                        ? qsTranslate("FinnOS", "Send files")
+                        : modelData.kind === "show"
+                            ? qsTranslate("FinnOS", "Show code")
+                            : modelData.kind === "enter"
+                                ? qsTranslate("FinnOS", "Enter code")
+                                : qsTranslate("FinnOS", "Open FinnShare")
+                    width: shareMenuCol.width
+                    height: 34
+                    radius: 8
+                    color: actionMa.containsMouse ? FinnTheme.surfaceHover : "transparent"
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: shareAction.label
+                    Accessible.onPressAction: actionMa.activate()
+                    Keys.onReturnPressed: actionMa.activate()
+                    Keys.onEnterPressed: actionMa.activate()
+                    Keys.onSpacePressed: actionMa.activate()
+                    Keys.onEscapePressed: function(event) { root.shareMenuOpen = false; shareBtn.forceActiveFocus(); event.accepted = true }
+                    Keys.onTabPressed: function(event) { shareMenuCol.children[Math.min(shareMenuCol.children.length - 1, index + 1)].forceActiveFocus(); event.accepted = true }
+                    Keys.onBacktabPressed: function(event) { if (index > 0) shareMenuCol.children[index - 1].forceActiveFocus(); else shareBtn.forceActiveFocus(); event.accepted = true }
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        FinnIcon {
+                            name: modelData.icon
+                            size: 15
+                            tint: FinnTheme.ink
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            width: Math.max(0, parent.width - 25)
+                            text: shareAction.label
+                            color: FinnTheme.ink
+                            font.family: FinnTheme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        id: actionMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        function activate() {
+                            root.shareMenuOpen = false
+                            ShellCorona.openFinnShare(modelData.mode)
+                        }
+                        onClicked: actionMa.activate()
+                        onEntered: shareAction.forceActiveFocus()
+                    }
                 }
             }
         }
