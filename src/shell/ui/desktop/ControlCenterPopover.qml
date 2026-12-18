@@ -836,7 +836,6 @@ Item {
         fillColor: FinnTheme.dark ? FinnTheme.withAlpha("#1B202B", 0.94) : FinnTheme.withAlpha("#FFFFFF", 0.94)
         borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.10)
         borderWidth: 1
-        shadow: true
         outerShadow: true
         backdropBlur: !ShellCorona.waylandSession
         Keys.onEscapePressed: function(event) { root.shareMenuOpen = false; shareBtn.forceActiveFocus(); event.accepted = true }
